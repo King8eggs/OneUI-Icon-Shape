@@ -249,6 +249,23 @@ public final class MainHook extends XposedModule {
             dlog(Log.ERROR, TAG, "Hook 8 failed", t);
         }
 
+        // Hook 9: record exact package for each IconAndLabel from its
+        // ComponentKey (non-suspended returns; DB path is covered by
+        // Hook6 bitmap recording).
+        try {
+            Class<?> impl = cl.loadClass("com.honeyspace.core.repository.l1");
+            Class<?> componentKey = cl.loadClass(
+                    "com.honeyspace.sdk.source.entity.ComponentKey");
+            Class<?> continuation = cl.loadClass("kotlin.coroutines.Continuation");
+            Method m = impl.getDeclaredMethod("getAppIconAndLabel",
+                    componentKey, boolean.class, boolean.class, boolean.class,
+                    boolean.class, continuation);
+            hookIconSource(m);
+            dlog(Log.INFO, TAG, "Hook 9 installed: " + m);
+        } catch (Throwable t) {
+            dlog(Log.ERROR, TAG, "Hook 9 failed", t);
+        }
+
         try {
             Method m = LauncherActivityInfo.class.getDeclaredMethod("getBadgedIcon", int.class);
             hookTransform(m, "Hook3");
@@ -270,9 +287,44 @@ public final class MainHook extends XposedModule {
         log(priority, tag, message, t);
     }
 
+    // Exact package identity for delivered icons, recorded where the
+    // package is known (IconData component string, ComponentKey), so
+    // same-label apps are never confused by label matching.
+    private final java.util.Map<Bitmap, String> bitmapPackage =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    private final java.util.Map<Object, String> iconAndLabelPackage =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    private static String packageFromComponent(String component) {
+        if (component == null) return null;
+        java.util.regex.Matcher matcher = java.util.regex.Pattern
+                .compile("([a-zA-Z][\\w]*(?:\\.[\\w]+)+)/").matcher(component);
+        return matcher.find() ? matcher.group(1) : null;
+    }
+
     private final java.util.Map<Bitmap, Bitmap> clippedCache =
             java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
     private volatile String clippedCacheSignature = "";
+
+    private void hookIconSource(Method method) {
+        method.setAccessible(true);
+        hook(method).intercept(chain -> {
+            Object result = chain.proceed();
+            try {
+                Object key = chain.getArgs().get(0);
+                Object pkg = key.getClass().getMethod("getPackageName")
+                        .invoke(key);
+                if (pkg != null && result != null
+                        && result.getClass().getName().endsWith("IconAndLabel")) {
+                    synchronized (iconAndLabelPackage) {
+                        iconAndLabelPackage.put(result, pkg.toString());
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+            return result;
+        });
+    }
 
     private void hookIconBitmap(Method method) {
         method.setAccessible(true);
@@ -301,7 +353,29 @@ public final class MainHook extends XposedModule {
                 }
             }
             try {
-                if (!new java.io.File(
+                String exactPkg;
+                synchronized (bitmapPackage) {
+                    exactPkg = bitmapPackage.get(original);
+                }
+                if (exactPkg == null) {
+                    synchronized (iconAndLabelPackage) {
+                        exactPkg = iconAndLabelPackage.get(chain.getThisObject());
+                    }
+                }
+                if (exactPkg != null && !new java.io.File(
+                        "/data/local/tmp/oneui_icon_shape_custom_shape")
+                        .exists()) {
+                    Bitmap direct = customIconBitmap(exactPkg,
+                            Math.max(original.getWidth(),
+                                    original.getHeight()));
+                    if (direct != null) {
+                        synchronized (bitmapPackage) {
+                            bitmapPackage.put(direct, exactPkg);
+                        }
+                        return direct;
+                    }
+                }
+                if (exactPkg == null && !new java.io.File(
                         "/data/local/tmp/oneui_icon_shape_custom_shape")
                         .exists()) {
                     String customPkg = storedCustomPackage(original);
@@ -315,7 +389,7 @@ public final class MainHook extends XposedModule {
                 // Prefer the app's original adaptive icon layers (true square
                 // source, no Samsung squircle plate border baked in).
                 Bitmap composed = composeFromOriginalIcon(chain.getThisObject(),
-                        original,
+                        exactPkg, original,
                         Math.max(original.getWidth(), original.getHeight()));
                 if (composed != null) {
                     synchronized (clippedCache) {
@@ -355,16 +429,45 @@ public final class MainHook extends XposedModule {
     private final java.util.Map<String, Bitmap> composedCache =
             java.util.Collections.synchronizedMap(new java.util.HashMap<>());
 
-    private Bitmap composeFromOriginalIcon(Object iconAndLabel, Bitmap dbIcon,
-            int size) {
+    private Bitmap composeFromOriginalIcon(Object iconAndLabel, String exactPkg,
+            Bitmap dbIcon, int size) {
         try {
+            android.content.Context context = currentContext();
+            if (context == null) return null;
+            android.content.pm.PackageManager pm = context.getPackageManager();
+            if (exactPkg != null) {
+                String cacheKey = exactPkg + "|" + prefShape();
+                synchronized (composedCache) {
+                    Bitmap cached = composedCache.get(cacheKey);
+                    if (cached != null) return cached;
+                }
+                Bitmap customResult = customIconBitmap(exactPkg, size);
+                if (customResult != null) {
+                    synchronized (composedCache) {
+                        composedCache.put(cacheKey, customResult);
+                    }
+                    return customResult;
+                }
+                Drawable icon = pm.getApplicationIcon(exactPkg);
+                if (icon == null || isCustomIcon(dbIcon, icon)) return null;
+                Drawable transformed = transform(icon, "Hook4-original", 0, false);
+                if (!(transformed instanceof BitmapDrawable)) return null;
+                Bitmap bitmap = ((BitmapDrawable) transformed).getBitmap();
+                if (bitmap.getWidth() != size) {
+                    bitmap = Bitmap.createScaledBitmap(bitmap, size, size, true);
+                }
+                synchronized (composedCache) {
+                    composedCache.put(cacheKey, bitmap);
+                }
+                synchronized (bitmapPackage) {
+                    bitmapPackage.put(bitmap, exactPkg);
+                }
+                return bitmap;
+            }
             Object labelObj = iconAndLabel.getClass()
                     .getMethod("getLabel").invoke(iconAndLabel);
             if (labelObj == null) return null;
             String label = labelObj.toString();
-            android.content.Context context = currentContext();
-            if (context == null) return null;
-            android.content.pm.PackageManager pm = context.getPackageManager();
             if (labelToPackage == null) {
                 java.util.Map<String, String> map = new java.util.HashMap<>();
                 for (android.content.pm.ApplicationInfo info
@@ -486,9 +589,20 @@ public final class MainHook extends XposedModule {
                     Bitmap dbIcon = (Bitmap) args[4];
                     String component = String.valueOf(args[0]);
                     String label = String.valueOf(args[6]);
+                    String pkg = packageFromComponent(component);
+                    if (pkg != null) {
+                        synchronized (bitmapPackage) {
+                            bitmapPackage.put(dbIcon, pkg);
+                        }
+                    }
                     Bitmap transformed = transformForStorage(component, label, dbIcon);
                     if (transformed != null) {
                         args[4] = transformed;
+                        if (pkg != null) {
+                            synchronized (bitmapPackage) {
+                                bitmapPackage.put(transformed, pkg);
+                            }
+                        }
                     }
                 }
             } catch (Throwable t) {
@@ -654,8 +768,20 @@ public final class MainHook extends XposedModule {
                     Bitmap bitmap = ((BitmapDrawable) args[0]).getBitmap();
                     if (bitmap != null && bitmap.getWidth() >= 48) {
                         String pkg;
-                        synchronized (setIconMatchCache) {
-                            pkg = setIconMatchCache.get(bitmap);
+                        synchronized (bitmapPackage) {
+                            pkg = bitmapPackage.get(bitmap);
+                        }
+                        if (pkg != null
+                                && !new java.io.File("/data/local/tmp/oneui_icons/"
+                                        + pkg + ".png").exists()) {
+                            // Exact package known and it has no custom
+                            // icon: never replace it with another app's.
+                            pkg = "";
+                        }
+                        if (pkg == null) {
+                            synchronized (setIconMatchCache) {
+                                pkg = setIconMatchCache.get(bitmap);
+                            }
                         }
                         if (pkg == null) {
                             pkg = storedCustomPackage(bitmap);

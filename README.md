@@ -19,7 +19,7 @@ work, partially work, or not work at all.
 - Per-shape adjustments: scale, rotation, corner smoothing, and a
   diagonal-cut overlay, each shape remembering its own settings
 - Applies to the home screen, app drawer, dock, folders, Settings app
-  list, and notification shade icons
+  list, notification shade, and share sheet icons
 - Custom per-app icons (including system apps) with direct overlay —
   the image is used as-is unless you press **Save settings** to also
   apply the selected shape
@@ -41,7 +41,7 @@ project exist?
 | How it works | Creates and applies an icon theme/pack through Samsung's theme system | Hooks One UI Home's icon pipeline directly (generation, cache delivery, DB storage, display) |
 | Scope | Whole-device theming: icon packs, colors, effects, plus other theme elements | Icon shape only, but forced at every stage of the pipeline |
 | Legacy (non-adaptive) icons | Some icons keep their original look | Recomposed/clipped like adaptive icons, so the shape applies uniformly |
-| Where the shape applies | Home screen and app drawer icons | Also Settings app list and notification shade icons (SystemUI) |
+| Where the shape applies | Home screen and app drawer icons | Also Settings app list, notification shade (SystemUI), and share sheet icons |
 | Shape controls | Preset shapes, colors, tray color, effects (e.g. glass) | 15 shapes, each with its own scale / rotation / corner smoothing / diagonal-cut adjustments |
 | Per-app custom icons | Replace individual icons from gallery or icon packs | Replace any app's icon (including system apps) with direct overlay, no extra processing |
 | Icon cache control | None | Clear / rewrite / restore One UI Home's icon DB (root) |
@@ -186,7 +186,8 @@ KernelSU + LSPosed）。其他機型、One UI 版本或 root／LSPosed 環境
   八角形、菱形、五角形、水滴、葉形、拱形、盾形、心形、星形
 - 每種形狀可個別調整：縮放、旋轉、圓角平滑、斜切疊加，每種形狀
   各自記住自己的設定
-- 套用範圍：主畫面、程式集、Dock、資料夾、設定 app 列表、通知欄圖示
+- 套用範圍：主畫面、程式集、Dock、資料夾、設定 app 列表、通知欄、
+  分享面板圖示
 - 自訂個別 app 圖示（含 system app），直接覆蓋——圖片原樣使用，
   按 **Save settings** 後才會一併套用選定的形狀
 - 恢復預設圖示：逐 app 移除自訂圖、回復原圖，形狀照常套用
@@ -203,7 +204,7 @@ KernelSU + LSPosed）。其他機型、One UI 版本或 root／LSPosed 環境
 | 運作方式 | 透過三星主題系統建立並套用圖示主題／圖示包 | 直接 Hook One UI Home 的圖示管線（生成、快取交付、DB 儲存、顯示） |
 | 範圍 | 全機主題：圖示包、顏色、特效與其他主題元素 | 只管圖示形狀，但在管線每個階段強制套用 |
 | 傳統（非自適應）圖示 | 部分圖示保留原樣 | 與自適應圖示一樣重新合成／裁切，形狀統一 |
-| 形狀套用位置 | 主畫面與程式集圖示 | 另外涵蓋設定 app 列表與通知欄圖示（SystemUI） |
+| 形狀套用位置 | 主畫面與程式集圖示 | 另外涵蓋設定 app 列表、通知欄（SystemUI）與分享面板圖示 |
 | 形狀控制 | 預設形狀、顏色、底板色、特效（如玻璃） | 15 種形狀，每種可調縮放／旋轉／圓角平滑／斜切 |
 | 自訂個別圖示 | 從相簿或圖示包更換個別圖示 | 更換任何 app 圖示（含 system app），直接覆蓋、不額外加工 |
 | 圖示快取控制 | 無 | 清除／改寫／復原 One UI Home 圖示 DB（root） |

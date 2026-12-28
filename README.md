@@ -64,7 +64,8 @@ finer per-shape control.
 
 1. Install the APK.
 2. Enable the module in LSPosed and check the scopes:
-   One UI Home, Settings, and SystemUI.
+   One UI Home, Settings, and SystemUI. Also check IntentResolver
+   if you want share sheet icons shaped too.
 3. Open the module app, pick a shape, and tap **Save settings**. No
    reboot needed: Save settings clears the icon cache and restarts the
    launcher and Settings. Notification shade icons apply after SystemUI
@@ -224,6 +225,7 @@ KernelSU + LSPosed）。其他機型、One UI 版本或 root／LSPosed 環境
 
 1. 安裝 APK。
 2. 在 LSPosed 啟用模組並勾選作用域：One UI Home、設定、SystemUI。
+   分享面板圖示也要變形的話，再勾 IntentResolver。
 3. 打開模組 app，選形狀後按 **Save settings**。不需要重開機：
    Save settings 會清除圖示快取並重啟桌面與設定。通知欄圖示要等
    SystemUI 重啟後才套用（重開機或軟重啟是最省事的方式，但不是必須）。

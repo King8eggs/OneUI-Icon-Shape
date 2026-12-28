@@ -5,8 +5,10 @@ Samsung One UI Home, Settings, and SystemUI — including legacy
 (non-adaptive) icons that One UI normally keeps in its default squircle.
 
 Developed and tested **only on the author's own phone and setup**:
-a Samsung Galaxy S26 Ultra (Android 17, One UI Home 18.0.07.53,
-`com.sec.android.app.launcher`, KernelSU + LSPosed). It has **not**
+a Samsung Galaxy S26 Ultra (SM-S9480, Android 17 / SDK 37,
+One UI Home 18.0.07.53 / versionCode 1800705053,
+`com.sec.android.app.launcher`, KernelSU + LSPosed 2.2.3,
+libxposed API 101). It has **not**
 been tested on any other model, One UI version, or root/LSPosed
 setup, so whether it works elsewhere is unknown — other devices may
 work, partially work, or not work at all.
@@ -132,8 +134,9 @@ visual glitches ("broken" icons) can happen. Known cases:
   yet and keep the default look.
 - **Folders**: folder background shaping is best-effort and may not
   match the app icons inside on every One UI version.
-- **Only tested on one device**: the author's Galaxy S26 Ultra,
-  Android 17, One UI Home 18.0.07.53, KernelSU + LSPosed. No other
+- **Only tested on one device**: the author's Galaxy S26 Ultra
+  (SM-S9480), Android 17 / SDK 37, One UI Home 18.0.07.53,
+  KernelSU + LSPosed 2.2.3. No other
   model, One UI version, or environment has been tested, so behavior
   elsewhere is uncertain. The module hooks internal (non-public)
   One UI classes, so a Samsung update may break it even on the same
@@ -176,8 +179,9 @@ GPL-3.0. See [LICENSE](LICENSE).
 squircle 形狀的傳統（非自適應）圖示。
 
 本模組**僅在作者本人的手機與環境測試過**：Samsung Galaxy S26 Ultra
-（Android 17、One UI Home 18.0.07.53、`com.sec.android.app.launcher`、
-KernelSU + LSPosed）。其他機型、One UI 版本或 root／LSPosed 環境
+（SM-S9480、Android 17／SDK 37、One UI Home 18.0.07.53／
+versionCode 1800705053、`com.sec.android.app.launcher`、
+KernelSU + LSPosed 2.2.3、libxposed API 101）。其他機型、One UI 版本或 root／LSPosed 環境
 皆未測試，在其他裝置上可能可用、部分可用，或完全不能用。
 
 ## 功能
@@ -280,8 +284,9 @@ One UI Home 不用 AOSP Launcher3 的圖示工廠。圖示走三星 honeyspace
 - **長按捷徑**：長按彈出的深層捷徑圖示尚未套形狀，保留預設樣子。
 - **資料夾**：資料夾背景形狀為盡力而為，在部分 One UI 版本可能與
   裡面的 app 圖示不一致。
-- **僅測試一台裝置**：作者的 Galaxy S26 Ultra、Android 17、
-  One UI Home 18.0.07.53、KernelSU + LSPosed。其他機型、One UI
+- **僅測試一台裝置**：作者的 Galaxy S26 Ultra（SM-S9480）、
+  Android 17／SDK 37、One UI Home 18.0.07.53、
+  KernelSU + LSPosed 2.2.3。其他機型、One UI
   版本或環境皆未測試，行為不確定。本模組 Hook One UI 內部（非公開）
   類別，三星更新後即使同一台裝置也可能失效。
 - **設定同步**：少數開關依賴 LSPosed remote preferences，偶爾同步

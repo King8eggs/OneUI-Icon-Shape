@@ -337,6 +337,16 @@ public final class MainActivity extends Activity {
         customButton.setOnClickListener(v -> showAppPicker());
         root.addView(customButton);
 
+        Button restoreIconButton = new Button(this);
+        restoreIconButton.setText("Restore default icon");
+        LinearLayout.LayoutParams restoreIconParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        restoreIconParams.topMargin = dp(8);
+        restoreIconButton.setLayoutParams(restoreIconParams);
+        restoreIconButton.setOnClickListener(v -> showRestorePicker());
+        root.addView(restoreIconButton);
+
         TextView help = new TextView(this);
         help.setText("套用方式（root shell）：\n"
                 + "rm -f /data_mirror/data_ce/null/0/com.sec.android.app.launcher/databases/Icon.db* "
@@ -413,6 +423,61 @@ public final class MainActivity extends Activity {
     }
 
     private void showAppPicker() {
+        showAppPicker(false, null);
+    }
+
+    private void showRestorePicker() {
+        new Thread(() -> {
+            java.util.Set<String> customPkgs = new java.util.HashSet<>();
+            try {
+                Process process = Runtime.getRuntime().exec(new String[]{
+                        "su", "-c", "ls /data/local/tmp/oneui_icons 2>/dev/null"});
+                String output = new String(process.getInputStream()
+                        .readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                process.waitFor();
+                for (String line : output.split("\n")) {
+                    line = line.trim();
+                    if (line.endsWith(".png")) {
+                        customPkgs.add(line.substring(0, line.length() - 4));
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+            runOnUiThread(() -> showAppPicker(true, customPkgs));
+        }).start();
+    }
+
+    private void restoreDefaultIcon(String pkg) {
+        new Thread(() -> {
+            try {
+                String dir = "/data_mirror/data_ce/null/0/"
+                        + "com.sec.android.app.launcher/databases";
+                // Remove only this app's custom icon; shape settings and
+                // other custom icons stay untouched, so the restored
+                // default icon still gets the selected shape.
+                String cmd = "rm -f /data/local/tmp/oneui_icons/" + pkg
+                        + ".png; "
+                        + "am force-stop com.android.settings; "
+                        + "am force-stop com.sec.android.app.launcher; "
+                        + "rm -f " + dir + "/Icon.db " + dir + "/Icon.db-wal "
+                        + dir + "/Icon.db-shm; echo DONE";
+                Process process = Runtime.getRuntime().exec(
+                        new String[]{"su", "-c", cmd});
+                String output = new String(process.getInputStream()
+                        .readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                process.waitFor();
+                runOnUiThread(() -> resultView.setText(
+                        "Default icon restored (shape kept): " + pkg
+                        + "\n" + output));
+            } catch (Throwable t) {
+                runOnUiThread(() -> resultView.setText(
+                        "Restore default icon failed: " + t));
+            }
+        }).start();
+    }
+
+    private void showAppPicker(boolean restore,
+            java.util.Set<String> customPkgs) {
         java.util.List<android.content.pm.ApplicationInfo> apps =
                 new java.util.ArrayList<>(getPackageManager()
                         .getInstalledApplications(0));
@@ -456,6 +521,9 @@ public final class MainActivity extends Activity {
                         text.setText(getPackageManager()
                                 .getApplicationLabel(info)
                                 + (system ? "  [system]" : "")
+                                + (customPkgs != null && customPkgs
+                                        .contains(info.packageName)
+                                        ? "  [custom]" : "")
                                 + "\n" + info.packageName);
                         text.setPadding(dp(12), 0, 0, 0);
                         row.addView(text);
@@ -485,13 +553,18 @@ public final class MainActivity extends Activity {
         });
 
         android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
-                .setTitle("Custom app icon")
+                .setTitle(restore ? "Restore default icon"
+                        : "Custom app icon")
                 .setView(layout)
                 .setNegativeButton("Cancel", null)
                 .create();
         list.setOnItemClickListener((parent, view, position, id) -> {
             android.content.pm.ApplicationInfo info = filtered.get(position);
             dialog.dismiss();
+            if (restore) {
+                restoreDefaultIcon(info.packageName);
+                return;
+            }
             boolean integrityCritical = info.packageName.equals(
                     "com.google.android.gms")
                     || info.packageName.equals("com.android.vending")

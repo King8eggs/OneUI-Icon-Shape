@@ -133,6 +133,12 @@ visual glitches ("broken" icons) can happen. Known cases:
   which can occasionally fail to sync; toggling the switch and tapping
   **Save settings** again usually fixes it.
 
+- **DB rewrite may crash One UI Home**: after **Rewrite DB icons to
+  diagonal (root)**, One UI Home may crash or keep restarting. If that
+  happens, open the module app and tap **Clear icon DB + restart
+  launcher & settings (root)** once — this deletes the rewritten icon
+  DB and lets One UI Home regenerate icons from scratch.
+
 If icons look broken, use **Restore DB icons** in the module app to go
 back to the original icons, or disable the module in LSPosed and
 reboot. Please report glitches with a screenshot, your device model,

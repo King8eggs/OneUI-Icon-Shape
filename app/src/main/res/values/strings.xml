@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_description">Custom icon shapes for One UI Home, Settings and SystemUI. 15 shapes (diagonal cut, circle, hexagon, heart, star and more), each with adjustable scale, rotation, corner smoothing and diagonal cut. LSPosed module (libxposed API 101) for Samsung Galaxy devices. Root required for applying shape changes.</string>
+</resources>

@@ -96,7 +96,8 @@ public final class MainHook extends XposedModule {
     public void onPackageReady(XposedModuleInterface.PackageReadyParam param) {
         boolean isLauncher = TARGET_PKG.equals(param.getPackageName());
         boolean isSettings = "com.android.settings".equals(param.getPackageName())
-                || "com.android.systemui".equals(param.getPackageName());
+                || "com.android.systemui".equals(param.getPackageName())
+                || "com.android.intentresolver".equals(param.getPackageName());
         if ((!isLauncher && !isSettings) || !param.isFirstPackage()) {
             return;
         }

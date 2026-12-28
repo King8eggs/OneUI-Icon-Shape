@@ -2,3 +2,4 @@ com.sec.android.app.launcher
 com.android.settings
 com.android.systemui
 com.android.intentresolver
+org.lsposed.manager

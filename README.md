@@ -52,7 +52,8 @@ finer per-shape control.
 
 ## Requirements
 
-- Rooted Samsung Galaxy device with LSPosed (libxposed API 101)
+- Rooted Samsung Galaxy device, Android 15 or newer (minSdk 35),
+  with LSPosed supporting libxposed API 101
 - Root access for applying shape changes (the module clears One UI
   Home's icon cache and restarts the launcher/settings)
 
@@ -211,7 +212,8 @@ KernelSU + LSPosed）。其他機型、One UI 版本或 root／LSPosed 環境
 
 ## 系統需求
 
-- 已 root 的 Samsung Galaxy 裝置，LSPosed 支援 libxposed API 101
+- 已 root 的 Samsung Galaxy 裝置，Android 15 以上（minSdk 35），
+  LSPosed 支援 libxposed API 101
 - 套用形狀變更需要 root 權限（模組會清除 One UI Home 圖示快取並
   重啟桌面／設定）
 

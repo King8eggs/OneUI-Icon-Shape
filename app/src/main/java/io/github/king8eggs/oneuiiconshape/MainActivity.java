@@ -616,8 +616,18 @@ public final class MainActivity extends Activity {
                         android.graphics.BitmapFactory.decodeStream(in);
                 in.close();
                 if (bmp == null) throw new IllegalStateException("decode failed");
-                android.graphics.Bitmap square =
-                        android.graphics.Bitmap.createScaledBitmap(bmp, 512, 512, true);
+                // Aspect-preserving fit into 512x512, transparent padding.
+                android.graphics.Bitmap square = android.graphics.Bitmap
+                        .createBitmap(512, 512,
+                                android.graphics.Bitmap.Config.ARGB_8888);
+                float scale = Math.min(512f / bmp.getWidth(),
+                        512f / bmp.getHeight());
+                int fitW = Math.max(1, Math.round(bmp.getWidth() * scale));
+                int fitH = Math.max(1, Math.round(bmp.getHeight() * scale));
+                android.graphics.Bitmap fitted = android.graphics.Bitmap
+                        .createScaledBitmap(bmp, fitW, fitH, true);
+                new android.graphics.Canvas(square).drawBitmap(fitted,
+                        (512 - fitW) / 2f, (512 - fitH) / 2f, null);
                 java.io.File outFile = new java.io.File(
                         getExternalFilesDir(null), pkg + ".png");
                 java.io.FileOutputStream out = new java.io.FileOutputStream(outFile);
@@ -792,7 +802,9 @@ public final class MainActivity extends Activity {
                         total += rewriteDbFile(dbFile);
                     }
                 }
-                String push = "for f in Icon.db FolderIcon.db; do "
+                String push = "for f in Icon.db Icon.db-wal Icon.db-shm "
+                        + "FolderIcon.db FolderIcon.db-wal FolderIcon.db-shm; do "
+                        + "rm -f " + dbSourceDir + "/$f.bak; "
                         + "cp " + dbSourceDir + "/$f " + dbSourceDir + "/$f.bak 2>/dev/null; done; "
                         + "for f in Icon.db FolderIcon.db; do "
                         + "dst=" + dbSourceDir + "/$f; "
@@ -871,6 +883,32 @@ public final class MainActivity extends Activity {
                     }
                 }
             }
+            // Merge WAL into the main file and verify before push-back;
+            // a failed check aborts the rewrite (no push).
+            try (android.database.Cursor c = db.rawQuery(
+                    "PRAGMA wal_checkpoint(TRUNCATE)", null)) {
+                if (c.moveToFirst()) {
+                    int busy = c.getInt(0);
+                    diag.append(dbFile.getName()).append(" checkpoint busy=")
+                            .append(busy).append(" log=").append(c.getInt(1))
+                            .append(" checkpointed=").append(c.getInt(2))
+                            .append('\n');
+                    if (busy != 0) {
+                        throw new IllegalStateException(
+                                "wal_checkpoint busy for " + dbFile.getName());
+                    }
+                }
+            }
+            try (android.database.Cursor c = db.rawQuery(
+                    "PRAGMA integrity_check", null)) {
+                String integrity = c.moveToFirst() ? c.getString(0) : "no result";
+                diag.append(dbFile.getName()).append(" integrity_check=")
+                        .append(integrity).append('\n');
+                if (!"ok".equals(integrity)) {
+                    throw new IllegalStateException("integrity_check failed for "
+                            + dbFile.getName() + ": " + integrity);
+                }
+            }
         } finally {
             db.close();
         }
@@ -943,7 +981,12 @@ public final class MainActivity extends Activity {
                         + "if [ -f " + dir + "/$f.bak ]; then "
                         + "owner=$(stat -c %u:%g " + dir + "/$f 2>/dev/null); "
                         + "cp " + dir + "/$f.bak " + dir + "/$f; "
-                        + "rm -f " + dir + "/$f-wal " + dir + "/$f-shm; "
+                        + "if [ -f " + dir + "/$f-wal.bak ]; then cp " + dir
+                        + "/$f-wal.bak " + dir + "/$f-wal; else rm -f " + dir
+                        + "/$f-wal; fi; "
+                        + "if [ -f " + dir + "/$f-shm.bak ]; then cp " + dir
+                        + "/$f-shm.bak " + dir + "/$f-shm; else rm -f " + dir
+                        + "/$f-shm; fi; "
                         + "[ -n \"$owner\" ] && chown $owner " + dir + "/$f; "
                         + "chmod 660 " + dir + "/$f; restorecon " + dir + "/$f 2>/dev/null; "
                         + "echo restored $f; "

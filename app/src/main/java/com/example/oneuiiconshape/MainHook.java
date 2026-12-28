@@ -362,11 +362,6 @@ public final class MainHook extends XposedModule {
                     .getMethod("getLabel").invoke(iconAndLabel);
             if (labelObj == null) return null;
             String label = labelObj.toString();
-            String cacheKey = label + "|" + prefShape();
-            synchronized (composedCache) {
-                Bitmap cached = composedCache.get(cacheKey);
-                if (cached != null) return cached;
-            }
             android.content.Context context = currentContext();
             if (context == null) return null;
             android.content.pm.PackageManager pm = context.getPackageManager();
@@ -375,14 +370,28 @@ public final class MainHook extends XposedModule {
                 for (android.content.pm.ApplicationInfo info
                         : pm.getInstalledApplications(0)) {
                     CharSequence appLabel = pm.getApplicationLabel(info);
-                    if (appLabel != null) {
-                        map.putIfAbsent(appLabel.toString(), info.packageName);
+                    if (appLabel == null) continue;
+                    String key = appLabel.toString();
+                    String existing = map.get(key);
+                    if (existing == null) {
+                        map.put(key, info.packageName);
+                    } else if (!existing.equals(info.packageName)) {
+                        // Same label, different apps (e.g. two Weather or
+                        // two Calculator apps): label cannot tell them
+                        // apart, mark ambiguous so neither gets the
+                        // other's icon/custom icon via this path.
+                        map.put(key, "");
                     }
                 }
                 labelToPackage = map;
             }
             String pkg = labelToPackage.get(label);
-            if (pkg == null) return null;
+            if (pkg == null || pkg.isEmpty()) return null;
+            String cacheKey = label + "|" + prefShape();
+            synchronized (composedCache) {
+                Bitmap cached = composedCache.get(cacheKey);
+                if (cached != null) return cached;
+            }
             Bitmap customResult = customIconBitmap(pkg, size);
             if (customResult != null) {
                 synchronized (composedCache) {
@@ -503,17 +512,22 @@ public final class MainHook extends XposedModule {
                 if (custom == null) continue;
                 Bitmap customSmall = Bitmap.createScaledBitmap(
                         custom, 32, 32, true);
+                // Full-frame RGBA compare, strict threshold: similar
+                // icons of same-label apps (two Weather/Calculator)
+                // must not match another app's custom icon. A DB icon
+                // that really is the stored custom icon compares ~0.
                 long diff = 0;
-                for (int y = 8; y < 24; y++) {
-                    for (int x = 8; x < 24; x++) {
+                for (int y = 0; y < 32; y++) {
+                    for (int x = 0; x < 32; x++) {
                         int a = dbSmall.getPixel(x, y);
                         int b = customSmall.getPixel(x, y);
-                        diff += Math.abs(Color.red(a) - Color.red(b))
+                        diff += Math.abs(Color.alpha(a) - Color.alpha(b))
+                                + Math.abs(Color.red(a) - Color.red(b))
                                 + Math.abs(Color.green(a) - Color.green(b))
                                 + Math.abs(Color.blue(a) - Color.blue(b));
                     }
                 }
-                if (diff / (16 * 16 * 3) < 30) {
+                if (diff / (32 * 32 * 4) < 12) {
                     String name = f.getName();
                     return name.endsWith(".png")
                             ? name.substring(0, name.length() - 4) : null;

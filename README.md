@@ -157,3 +157,140 @@ of Google Play services, Play Store, and Google Services Framework.
 ## License
 
 GPL-3.0. See [LICENSE](LICENSE).
+
+---
+
+# OneUI Icon Shape（繁體中文）
+
+一個 LSPosed 模組（libxposed API 101），強制 Samsung One UI Home、
+設定與 SystemUI 的圖示套用自訂形狀——包括 One UI 平常會保留預設
+squircle 形狀的傳統（非自適應）圖示。
+
+本模組**僅在作者本人的手機與環境測試過**：Samsung Galaxy S26 Ultra
+（Android 17、One UI Home 18.0.07.53、`com.sec.android.app.launcher`、
+KernelSU + LSPosed）。其他機型、One UI 版本或 root／LSPosed 環境
+皆未測試，在其他裝置上可能可用、部分可用，或完全不能用。
+
+## 功能
+
+- 15 種圖示形狀：斜切、圓形、圓角方形、正方形、squircle、六角形、
+  八角形、菱形、五角形、水滴、葉形、拱形、盾形、心形、星形
+- 每種形狀可個別調整：縮放、旋轉、圓角平滑、斜切疊加，每種形狀
+  各自記住自己的設定
+- 套用範圍：主畫面、程式集、Dock、資料夾、設定 app 列表、通知欄圖示
+- 自訂個別 app 圖示（含 system app），直接覆蓋——圖片原樣使用，
+  按 **Save settings** 後才會一併套用選定的形狀
+- 恢復預設圖示：逐 app 移除自訂圖、回復原圖，形狀照常套用
+- 圖示 DB 工具：清除、改寫、復原 One UI Home 的圖示快取資料庫（需 root）
+
+## 與 Good Lock Theme Park 有何不同？
+
+三星官方 [Good Lock](https://www.samsung.com) 的 **Theme Park**
+模組不用 root 就能改圖示形狀，那這個專案存在的理由是什麼？
+
+| | Theme Park（Good Lock） | OneUI Icon Shape（本專案） |
+|---|---|---|
+| 需要 root | 否——三星官方 app | 是——LSPosed 模組（libxposed API 101） |
+| 運作方式 | 透過三星主題系統建立並套用圖示主題／圖示包 | 直接 Hook One UI Home 的圖示管線（生成、快取交付、DB 儲存、顯示） |
+| 範圍 | 全機主題：圖示包、顏色、特效與其他主題元素 | 只管圖示形狀，但在管線每個階段強制套用 |
+| 傳統（非自適應）圖示 | 部分圖示保留原樣 | 與自適應圖示一樣重新合成／裁切，形狀統一 |
+| 形狀套用位置 | 主畫面與程式集圖示 | 另外涵蓋設定 app 列表與通知欄圖示（SystemUI） |
+| 形狀控制 | 預設形狀、顏色、底板色、特效（如玻璃） | 15 種形狀，每種可調縮放／旋轉／圓角平滑／斜切 |
+| 自訂個別圖示 | 從相簿或圖示包更換個別圖示 | 更換任何 app 圖示（含 system app），直接覆蓋、不額外加工 |
+| 圖示快取控制 | 無 | 清除／改寫／復原 One UI Home 圖示 DB（root） |
+| 原始碼 | 封閉，三星發行 | 開源（GPL-3.0） |
+
+簡單說：如果只是想要圓一點的圖示，用 Theme Park 就好——官方出品、
+不用 root。本模組是給已 root 的裝置，在 One UI 顯示圖示的每個地方
+強制套用形狀，包括傳統圖示和 Theme Park 觸及不到的系統介面，
+並提供更細的逐形狀調整。
+
+## 系統需求
+
+- 已 root 的 Samsung Galaxy 裝置，LSPosed 支援 libxposed API 101
+- 套用形狀變更需要 root 權限（模組會清除 One UI Home 圖示快取並
+  重啟桌面／設定）
+
+## 安裝
+
+1. 安裝 APK。
+2. 在 LSPosed 啟用模組並勾選作用域：One UI Home、設定、SystemUI。
+3. 重開機，打開模組 app，選形狀後按 **Save settings**。
+
+## 編譯
+
+用 Gradle（Android Gradle Plugin 8.7.3、JDK 17、compileSdk 35）：
+
+```bash
+gradle assembleDebug
+```
+
+libxposed API／service 101.0.0 由 Maven Central 取得。
+
+`build-manual.sh` 是開發時用的免 Gradle 替代編譯方式
+（javac → d8 → aapt2 → zipalign → apksigner），需要 `libs/` 下的
+libxposed jar（由 101.0.0 AAR 解出），JDK／Android SDK 路徑經
+`JAVA_HOME`／`ANDROID_SDK_ROOT` 指定。
+
+## 運作原理
+
+One UI Home 不用 AOSP Launcher3 的圖示工廠。圖示走三星 honeyspace
+管線，以 Bitmap 形式交付並快取（`Icon.db`），所以只攔截圖示生成
+是不夠的。本模組 Hook 的點包括：
+
+- `LauncherActivityInfoWrapper.semGetBadgedIconForIconTray` 與
+  `SemWrapperKt.semGetApplicationIconForIconTray`（圖示生成）
+- `IconAndLabel.getIcon`（快取圖示交付）
+- `IconData` 建構子（圖示存入 DB 前先套形狀，快取重生不會還原預設形狀）
+- `IconViewImpl.setIcon`（最終顯示點，處理自訂圖示）
+- 設定／SystemUI 的 `ApplicationPackageManager` 圖示方法
+
+自適應圖示以原始背景／前景圖層重新合成（不帶三星底板邊框），再以
+選定形狀遮罩裁切。使用者設定的自訂／主題圖示會被偵測並保留。
+
+## 已知問題與可能的破圖情況
+
+本模組會改寫 One UI Home 管線內的圖示 Bitmap，破圖情況可能發生。
+已知案例：
+
+- **內圈／殘留外框**：素材本身已烘入 squircle 底板或外框的圖示
+  （部分主題／自訂圖示），裁切後可能留下一圈淡淡的內框，因為原始
+  邊框就是素材的一部分。
+- **漸層與放射線條素材**：漸層或線條延伸到邊緣的圖示（如
+  Instagram 漸層、放射圖案），裁切角落可能出現顏色對不上或線條被截斷。
+- **透明角落**：透明角落的自訂圖示原樣覆蓋；視顯示位置而定，
+  先前快取圖示的殘影／外框可能要清快取並重啟桌面後才消失。
+- **快取未更新**：One UI Home 把圖示快取在 `Icon.db`。改形狀或
+  自訂圖示後，部分圖示可能保留舊樣子，直到在模組 app 按
+  **Save settings** 或 **Clear icon DB**（會重啟桌面與設定）。
+- **長按捷徑**：長按彈出的深層捷徑圖示尚未套形狀，保留預設樣子。
+- **資料夾**：資料夾背景形狀為盡力而為，在部分 One UI 版本可能與
+  裡面的 app 圖示不一致。
+- **僅測試一台裝置**：作者的 Galaxy S26 Ultra、Android 17、
+  One UI Home 18.0.07.53、KernelSU + LSPosed。其他機型、One UI
+  版本或環境皆未測試，行為不確定。本模組 Hook One UI 內部（非公開）
+  類別，三星更新後即使同一台裝置也可能失效。
+- **設定同步**：少數開關依賴 LSPosed remote preferences，偶爾同步
+  失敗；重新切換開關並再按一次 **Save settings** 通常可修復。
+
+- **DB 改寫可能導致 One UI Home crash**：按 **Rewrite DB icons to
+  diagonal (root)** 後，One UI Home 可能 crash 或不斷重啟。推薦做法：
+  按完 **Rewrite DB icons to diagonal (root)** 後，緊接著再按
+  **Clear icon DB + restart launcher & settings (root)**，刪掉改寫過的
+  圖示 DB、讓 One UI Home 重新生成圖示，避免 crash。若 One UI Home
+  已經在 crash，按一次 **Clear icon DB + restart launcher & settings
+  (root)** 也是復原步驟。
+
+圖示破圖時，可在模組 app 用 **Restore DB icons** 回到原始圖示，
+或在 LSPosed 停用模組後重開機。回報破圖請附截圖、裝置型號、
+One UI Home 版本與模組 log（app 內的 View log 按鈕）。
+
+## 免責聲明
+
+本模組會修改已 root 裝置的系統介面行為，使用風險自負。僅更改顯示
+圖示不會修改任何 app 的 APK 或簽名；自訂 Google Play services、
+Play Store 與 Google Services Framework 的圖示前，模組會跳出警告。
+
+## 授權
+
+GPL-3.0，見 [LICENSE](LICENSE)。

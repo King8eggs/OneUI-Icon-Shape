@@ -14,7 +14,7 @@ OUT="build/manual"
 rm -rf "$OUT" && mkdir -p "$OUT/classes" "$OUT/dex"
 "$JAVA_HOME/bin/javac" --release 11 -encoding UTF-8 -classpath "$ANDROID_JAR:$API_JAR:$SERVICE_JAR" \
   -d "$OUT/classes" \
-  app/src/main/java/com/example/oneuiiconshape/*.java
+  app/src/main/java/io/github/king8eggs/oneuiiconshape/*.java
 "$BT/d8" --lib "$ANDROID_JAR" --min-api 35 --output "$OUT/dex" \
   $(find "$OUT/classes" -name '*.class') "$SERVICE_JAR"
 "$BT/aapt2" compile --dir app/src/main/res -o "$OUT/res.zip"
@@ -31,6 +31,6 @@ if [ ! -f debug.keystore ]; then
     -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
 fi
 "$BT/apksigner" sign --ks debug.keystore --ks-pass pass:android \
-  --key-pass pass:android --out OneUI-Icon-Shape-7.8.apk "$OUT/aligned.apk"
-"$BT/apksigner" verify --verbose OneUI-Icon-Shape-7.8.apk
-echo "Built: OneUI-Icon-Shape-7.8.apk"
+  --key-pass pass:android --out OneUI-Icon-Shape-7.9.apk "$OUT/aligned.apk"
+"$BT/apksigner" verify --verbose OneUI-Icon-Shape-7.9.apk
+echo "Built: OneUI-Icon-Shape-7.9.apk"

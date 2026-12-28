@@ -3,15 +3,15 @@ plugins {
 }
 
 android {
-    namespace = "com.example.oneuiiconshape"
+    namespace = "io.github.king8eggs.oneuiiconshape"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.example.oneuiiconshape"
+        applicationId = "io.github.king8eggs.oneuiiconshape"
         minSdk = 35
         targetSdk = 35
-        versionCode = 64
-        versionName = "7.8"
+        versionCode = 65
+        versionName = "7.9"
     }
 
     compileOptions {

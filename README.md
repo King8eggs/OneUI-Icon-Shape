@@ -4,8 +4,12 @@ An LSPosed module (libxposed API 101) that forces custom icon shapes on
 Samsung One UI Home, Settings, and SystemUI — including legacy
 (non-adaptive) icons that One UI normally keeps in its default squircle.
 
-Developed and tested on a Samsung Galaxy S26 Ultra (Android 17,
-One UI Home 18.0.07.53, `com.sec.android.app.launcher`).
+Developed and tested **only on the author's own phone and setup**:
+a Samsung Galaxy S26 Ultra (Android 17, One UI Home 18.0.07.53,
+`com.sec.android.app.launcher`, KernelSU + LSPosed). It has **not**
+been tested on any other model, One UI version, or root/LSPosed
+setup, so whether it works elsewhere is unknown — other devices may
+work, partially work, or not work at all.
 
 ## Features
 
@@ -119,10 +123,12 @@ visual glitches ("broken" icons) can happen. Known cases:
   yet and keep the default look.
 - **Folders**: folder background shaping is best-effort and may not
   match the app icons inside on every One UI version.
-- **Device/version specific**: developed and tested on Galaxy S26
-  Ultra, Android 17, One UI Home 18.0.07.53. Other models or One UI
-  versions may behave differently or break after a Samsung update,
-  since the module hooks internal (non-public) One UI classes.
+- **Only tested on one device**: the author's Galaxy S26 Ultra,
+  Android 17, One UI Home 18.0.07.53, KernelSU + LSPosed. No other
+  model, One UI version, or environment has been tested, so behavior
+  elsewhere is uncertain. The module hooks internal (non-public)
+  One UI classes, so a Samsung update may break it even on the same
+  device.
 - **Settings sync**: a few toggles rely on LSPosed remote preferences,
   which can occasionally fail to sync; toggling the switch and tapping
   **Save settings** again usually fixes it.

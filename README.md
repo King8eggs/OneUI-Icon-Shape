@@ -130,8 +130,6 @@ visual glitches ("broken" icons) can happen. Known cases:
   app (this restarts the launcher and Settings).
 - **Long-press shortcuts**: deep-shortcut popup icons are not shaped
   yet and keep the default look.
-- **LSPosed Manager**: icons inside LSPosed Manager itself are not
-  shaped; LSPosed hides its own manager from module scope.
 - **Folders**: folder background shaping is best-effort and may not
   match the app icons inside on every One UI version.
 - **Only tested on one device**: the author's Galaxy S26 Ultra,
@@ -279,8 +277,6 @@ One UI Home 不用 AOSP Launcher3 的圖示工廠。圖示走三星 honeyspace
   自訂圖示後，部分圖示可能保留舊樣子，直到在模組 app 按
   **Save settings** 或 **Clear icon DB**（會重啟桌面與設定）。
 - **長按捷徑**：長按彈出的深層捷徑圖示尚未套形狀，保留預設樣子。
-- **LSPosed Manager**：LSPosed Manager 內的圖示不套形狀；LSPosed
-  將自己的 Manager 從模組作用域隱藏。
 - **資料夾**：資料夾背景形狀為盡力而為，在部分 One UI 版本可能與
   裡面的 app 圖示不一致。
 - **僅測試一台裝置**：作者的 Galaxy S26 Ultra、Android 17、

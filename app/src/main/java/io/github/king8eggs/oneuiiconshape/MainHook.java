@@ -97,10 +97,7 @@ public final class MainHook extends XposedModule {
         boolean isLauncher = TARGET_PKG.equals(param.getPackageName());
         boolean isSettings = "com.android.settings".equals(param.getPackageName())
                 || "com.android.systemui".equals(param.getPackageName())
-                || "com.android.intentresolver".equals(param.getPackageName())
-                || "org.lsposed.manager".equals(param.getPackageName())
-                // LSPosed Manager parasitic mode runs in the Shell process.
-                || "com.android.shell".equals(param.getPackageName());
+                || "com.android.intentresolver".equals(param.getPackageName());
         if ((!isLauncher && !isSettings) || !param.isFirstPackage()) {
             return;
         }

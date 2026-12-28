@@ -61,7 +61,10 @@ finer per-shape control.
 1. Install the APK.
 2. Enable the module in LSPosed and check the scopes:
    One UI Home, Settings, and SystemUI.
-3. Reboot, open the module app, pick a shape, and tap **Save settings**.
+3. Open the module app, pick a shape, and tap **Save settings**. No
+   reboot needed: Save settings clears the icon cache and restarts the
+   launcher and Settings. Notification shade icons apply after SystemUI
+   restarts (a reboot is the easiest way, but not required).
 
 ## Build
 
@@ -215,7 +218,9 @@ KernelSU + LSPosed）。其他機型、One UI 版本或 root／LSPosed 環境
 
 1. 安裝 APK。
 2. 在 LSPosed 啟用模組並勾選作用域：One UI Home、設定、SystemUI。
-3. 重開機，打開模組 app，選形狀後按 **Save settings**。
+3. 打開模組 app，選形狀後按 **Save settings**。不需要重開機：
+   Save settings 會清除圖示快取並重啟桌面與設定。通知欄圖示要等
+   SystemUI 重啟後才套用（重開機是最省事的方式，但不是必須）。
 
 ## 編譯
 

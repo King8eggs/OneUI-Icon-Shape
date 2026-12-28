@@ -46,9 +46,6 @@ you want the shape enforced everywhere One UI shows an icon, including
 legacy icons and system surfaces Theme Park does not reach, with
 finer per-shape control.
 
-Known limitation: long-press deep-shortcut popup icons are not shaped
-yet.
-
 ## Requirements
 
 - Rooted Samsung Galaxy device with LSPosed (libxposed API 101)
@@ -97,6 +94,43 @@ Adaptive icons are recomposed from their original background/foreground
 layers (no Samsung plate border baked in), then clipped with the
 selected shape mask. Custom/themed icons set by the user are detected
 and preserved.
+
+## Known issues and possible visual glitches
+
+This module rewrites icon bitmaps inside One UI Home's pipeline, so
+visual glitches ("broken" icons) can happen. Known cases:
+
+- **Inner ring / leftover frame**: icons whose artwork already has a
+  squircle plate or frame baked in (some themed/custom icons) may keep
+  a faint inner outline after clipping, because the original border is
+  part of the artwork itself.
+- **Gradient and ray artwork**: icons with gradients or lines running
+  to the edge (e.g. Instagram's gradient, ray patterns) can show color
+  mismatch or cut-off lines at the clipped corners.
+- **Transparent corners**: custom icons with transparent corners are
+  overlaid as-is; depending on the surface, a residual frame/shadow
+  from the previously cached icon may still be visible until the icon
+  cache is cleared and the launcher restarts.
+- **Stale cache**: One UI Home caches icons in `Icon.db`. After
+  changing shape or custom icons, some icons may keep the old look
+  until you tap **Save settings** or **Clear icon DB** in the module
+  app (this restarts the launcher and Settings).
+- **Long-press shortcuts**: deep-shortcut popup icons are not shaped
+  yet and keep the default look.
+- **Folders**: folder background shaping is best-effort and may not
+  match the app icons inside on every One UI version.
+- **Device/version specific**: developed and tested on Galaxy S26
+  Ultra, Android 17, One UI Home 18.0.07.53. Other models or One UI
+  versions may behave differently or break after a Samsung update,
+  since the module hooks internal (non-public) One UI classes.
+- **Settings sync**: a few toggles rely on LSPosed remote preferences,
+  which can occasionally fail to sync; toggling the switch and tapping
+  **Save settings** again usually fixes it.
+
+If icons look broken, use **Restore DB icons** in the module app to go
+back to the original icons, or disable the module in LSPosed and
+reboot. Please report glitches with a screenshot, your device model,
+One UI Home version, and the module log (View log button in the app).
 
 ## Disclaimer
 

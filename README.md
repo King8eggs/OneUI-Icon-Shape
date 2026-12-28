@@ -22,6 +22,33 @@ One UI Home 18.0.07.53, `com.sec.android.app.launcher`).
 - Icon DB tools: clear, rewrite, and restore One UI Home's icon cache
   database (root)
 
+## How is this different from Good Lock Theme Park?
+
+Samsung's official [Good Lock](https://www.samsung.com) **Theme Park**
+module can already change icon shapes without root, so why does this
+project exist?
+
+| | Theme Park (Good Lock) | OneUI Icon Shape (this project) |
+|---|---|---|
+| Root required | No — official Samsung app | Yes — LSPosed module (libxposed API 101) |
+| How it works | Creates and applies an icon theme/pack through Samsung's theme system | Hooks One UI Home's icon pipeline directly (generation, cache delivery, DB storage, display) |
+| Scope | Whole-device theming: icon packs, colors, effects, plus other theme elements | Icon shape only, but forced at every stage of the pipeline |
+| Legacy (non-adaptive) icons | Some icons keep their original look | Recomposed/clipped like adaptive icons, so the shape applies uniformly |
+| Where the shape applies | Home screen and app drawer icons | Also Settings app list and notification shade icons (SystemUI) |
+| Shape controls | Preset shapes, colors, tray color, effects (e.g. glass) | 15 shapes, each with its own scale / rotation / corner smoothing / diagonal-cut adjustments |
+| Per-app custom icons | Replace individual icons from gallery or icon packs | Replace any app's icon (including system apps) with direct overlay, no extra processing |
+| Icon cache control | None | Clear / rewrite / restore One UI Home's icon DB (root) |
+| Source | Closed, Samsung-distributed | Open source (GPL-3.0) |
+
+In short: if you just want rounder icons, use Theme Park — it is
+official and needs no root. This module is for rooted devices where
+you want the shape enforced everywhere One UI shows an icon, including
+legacy icons and system surfaces Theme Park does not reach, with
+finer per-shape control.
+
+Known limitation: long-press deep-shortcut popup icons are not shaped
+yet.
+
 ## Requirements
 
 - Rooted Samsung Galaxy device with LSPosed (libxposed API 101)

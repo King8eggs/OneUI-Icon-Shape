@@ -10,8 +10,8 @@ android {
         applicationId = "com.example.oneuiiconshape"
         minSdk = 35
         targetSdk = 35
-        versionCode = 62
-        versionName = "7.6"
+        versionCode = 63
+        versionName = "7.7"
     }
 
     compileOptions {

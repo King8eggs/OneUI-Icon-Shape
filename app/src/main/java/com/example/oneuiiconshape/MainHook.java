@@ -309,21 +309,81 @@ public final class MainHook extends XposedModule {
     private void hookIconSource(Method method) {
         method.setAccessible(true);
         hook(method).intercept(chain -> {
-            Object result = chain.proceed();
+            Object[] args = chain.getArgs().toArray();
+            String pkg = null;
             try {
-                Object key = chain.getArgs().get(0);
-                Object pkg = key.getClass().getMethod("getPackageName")
+                Object key = args[0];
+                Object value = key.getClass().getMethod("getPackageName")
                         .invoke(key);
-                if (pkg != null && result != null
-                        && result.getClass().getName().endsWith("IconAndLabel")) {
-                    synchronized (iconAndLabelPackage) {
-                        iconAndLabelPackage.put(result, pkg.toString());
-                    }
-                }
+                if (value != null) pkg = value.toString();
             } catch (Throwable ignored) {
+            }
+            // Cache misses suspend via withContext and deliver the
+            // IconAndLabel through the Continuation, so wrap it to
+            // record the exact package for that instance too.
+            if (pkg != null && args.length > 5 && args[5] != null) {
+                final String exactPkg = pkg;
+                final Object originalContinuation = args[5];
+                try {
+                    Class<?> continuationClass = originalContinuation
+                            .getClass().getInterfaces().length > 0
+                            ? findContinuationInterface(originalContinuation
+                                    .getClass())
+                            : null;
+                    if (continuationClass != null) {
+                        args[5] = java.lang.reflect.Proxy.newProxyInstance(
+                                continuationClass.getClassLoader(),
+                                new Class<?>[]{continuationClass},
+                                (proxy, invoked, invokedArgs) -> {
+                                    if ("resumeWith".equals(invoked.getName())
+                                            && invokedArgs != null
+                                            && invokedArgs.length == 1) {
+                                        Object delivered = invokedArgs[0];
+                                        if (delivered != null
+                                                && delivered.getClass()
+                                                        .getName()
+                                                        .endsWith("IconAndLabel")) {
+                                            synchronized (iconAndLabelPackage) {
+                                                iconAndLabelPackage.put(
+                                                        delivered, exactPkg);
+                                            }
+                                        }
+                                    }
+                                    try {
+                                        return invoked.invoke(
+                                                originalContinuation,
+                                                invokedArgs);
+                                    } catch (java.lang.reflect.InvocationTargetException e) {
+                                        throw e.getCause();
+                                    }
+                                });
+                    }
+                } catch (Throwable ignored) {
+                    args[5] = originalContinuation;
+                }
+            }
+            Object result = chain.proceed(args);
+            if (pkg != null && result != null
+                    && result.getClass().getName().endsWith("IconAndLabel")) {
+                synchronized (iconAndLabelPackage) {
+                    iconAndLabelPackage.put(result, pkg);
+                }
             }
             return result;
         });
+    }
+
+    private static Class<?> findContinuationInterface(Class<?> clazz) {
+        for (Class<?> c = clazz; c != null; c = c.getSuperclass()) {
+            for (Class<?> iface : c.getInterfaces()) {
+                if ("kotlin.coroutines.Continuation".equals(iface.getName())) {
+                    return iface;
+                }
+                Class<?> found = findContinuationInterface(iface);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     private void hookIconBitmap(Method method) {
@@ -395,6 +455,11 @@ public final class MainHook extends XposedModule {
                     synchronized (clippedCache) {
                         clippedCache.put(original, composed);
                     }
+                    if (exactPkg != null) {
+                        synchronized (bitmapPackage) {
+                            bitmapPackage.put(composed, exactPkg);
+                        }
+                    }
                     int n = counter.incrementAndGet();
                     if (prefBoolean(Settings.KEY_VERBOSE, true) && n <= LOG_LIMIT) {
                         dlog(Log.INFO, TAG, "Hook4 #" + n
@@ -411,6 +476,11 @@ public final class MainHook extends XposedModule {
                 Bitmap clippedBitmap = clipped.getBitmap();
                 synchronized (clippedCache) {
                     clippedCache.put(original, clippedBitmap);
+                }
+                if (exactPkg != null) {
+                    synchronized (bitmapPackage) {
+                        bitmapPackage.put(clippedBitmap, exactPkg);
+                    }
                 }
                 int n = counter.incrementAndGet();
                 if (prefBoolean(Settings.KEY_VERBOSE, true) && n <= LOG_LIMIT) {

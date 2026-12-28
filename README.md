@@ -24,7 +24,10 @@ work, partially work, or not work at all.
   the image is used as-is unless you press **Save settings** to also
   apply the selected shape
 - Icon DB tools: clear, rewrite, and restore One UI Home's icon cache
-  database (root)
+  database, plus a force-restart One UI Home button (root). DB rewrite
+  verifies WAL checkpoint and SQLite integrity before writing back,
+  and backup/restore keeps the database and its WAL/SHM files as one
+  consistent set
 
 ## How is this different from Good Lock Theme Park?
 
@@ -186,7 +189,7 @@ KernelSU + LSPosed）。其他機型、One UI 版本或 root／LSPosed 環境
 - 自訂個別 app 圖示（含 system app），直接覆蓋——圖片原樣使用，
   按 **Save settings** 後才會一併套用選定的形狀
 - 恢復預設圖示：逐 app 移除自訂圖、回復原圖，形狀照常套用
-- 圖示 DB 工具：清除、改寫、復原 One UI Home 的圖示快取資料庫（需 root）
+- 圖示 DB 工具：清除、改寫、復原 One UI Home 的圖示快取資料庫，另有強制重啟 One UI Home 按鈕（需 root）。DB 改寫寫回前會驗證 WAL checkpoint 與 SQLite 完整性，備份／還原將資料庫與 WAL/SHM 檔案保持同一組一致狀態
 
 ## 與 Good Lock Theme Park 有何不同？
 

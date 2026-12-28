@@ -155,7 +155,38 @@ public final class MainHook extends XposedModule {
                         }
                     }
                 }
-                dlog(Log.INFO, TAG, "Settings/SystemUI hooks installed");
+                // Share sheet (IntentResolver) may load icons via
+                // ResolveInfo / LauncherApps instead of PackageManager.
+                try {
+                    Method m5 = android.content.pm.ResolveInfo.class
+                            .getMethod("loadIcon",
+                                    android.content.pm.PackageManager.class);
+                    hookTransform(m5, "HookResolveIcon");
+                } catch (Throwable t) {
+                    dlog(Log.ERROR, TAG, "ResolveInfo.loadIcon hook failed", t);
+                }
+                try {
+                    Class<?> lai = cl.loadClass(
+                            "android.content.pm.LauncherApps$LauncherActivityInfo");
+                    hookTransform(lai.getMethod("getIcon", int.class),
+                            "HookLauncherActivityIcon");
+                    hookTransform(lai.getMethod("getBadgedIcon", int.class),
+                            "HookLauncherActivityBadgedIcon");
+                } catch (Throwable t) {
+                    dlog(Log.ERROR, TAG, "LauncherActivityInfo icon hook failed", t);
+                }
+                try {
+                    Class<?> launcherApps = cl.loadClass(
+                            "android.content.pm.LauncherApps");
+                    hookTransform(launcherApps.getMethod(
+                            "getShortcutIconDrawable",
+                            android.content.pm.ShortcutInfo.class, int.class),
+                            "HookShortcutIcon");
+                } catch (Throwable t) {
+                    dlog(Log.ERROR, TAG, "getShortcutIconDrawable hook failed", t);
+                }
+                dlog(Log.INFO, TAG, "Settings/SystemUI hooks installed in "
+                        + param.getPackageName());
             } catch (Throwable t) {
                 dlog(Log.ERROR, TAG, "Settings hooks failed", t);
             }
@@ -861,7 +892,7 @@ public final class MainHook extends XposedModule {
                                         pkg != null ? pkg : "");
                             }
                         }
-                        if (!pkg.isEmpty()) {
+                        if (pkg != null && !pkg.isEmpty()) {
                             Bitmap direct = customIconBitmap(pkg, Math.max(
                                     bitmap.getWidth(), bitmap.getHeight()));
                             if (direct != null) {

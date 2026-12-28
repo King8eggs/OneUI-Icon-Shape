@@ -261,6 +261,17 @@ public final class MainActivity extends Activity {
         clearButton.setLayoutParams(clearParams);
         root.addView(clearButton);
 
+        Button restartLauncherButton = new Button(this);
+        restartLauncherButton.setText("Force restart One UI Home (root)");
+        restartLauncherButton.setOnClickListener(v -> restartLauncher());
+        LinearLayout.LayoutParams restartLauncherParams =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT);
+        restartLauncherParams.topMargin = dp(8);
+        restartLauncherButton.setLayoutParams(restartLauncherParams);
+        root.addView(restartLauncherButton);
+
         Button rewriteButton = new Button(this);
         rewriteButton.setText("Rewrite DB icons to diagonal (root)");
         rewriteButton.setOnClickListener(v -> rewriteIconDb());
@@ -995,6 +1006,26 @@ public final class MainActivity extends Activity {
                 result = "DB 復原完成。\n" + runSu(script);
             } catch (Throwable t) {
                 result = "DB 復原失敗：" + t;
+            }
+            String finalResult = result;
+            runOnUiThread(() -> {
+                resultView.setText(finalResult);
+                Toast.makeText(this, finalResult, Toast.LENGTH_LONG).show();
+            });
+        }).start();
+    }
+
+    private void restartLauncher() {
+        resultView.setText("重啟 One UI Home 中…");
+        new Thread(() -> {
+            String result;
+            try {
+                result = "One UI Home 已強制重啟。\n" + runSu(
+                        "am force-stop com.sec.android.app.launcher; "
+                        + "am start -a android.intent.action.MAIN "
+                        + "-c android.intent.category.HOME; echo DONE");
+            } catch (Throwable t) {
+                result = "重啟失敗：" + t;
             }
             String finalResult = result;
             runOnUiThread(() -> {

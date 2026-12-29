@@ -825,7 +825,7 @@ public final class MainHook extends XposedModule {
         boolean applyShape = new java.io.File(
                 "/data/local/tmp/oneui_icon_shape_custom_shape").exists();
         if (applyShape) {
-            Drawable clipped = clipBitmap(out, size);
+            Drawable clipped = clipBitmap(out, size, false);
             if (clipped instanceof BitmapDrawable) {
                 return ((BitmapDrawable) clipped).getBitmap();
             }

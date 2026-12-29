@@ -1091,9 +1091,6 @@ public final class MainHook extends XposedModule {
             // plate color, without scaling the icon or painting a frame.
             recolorSquircleBand(out, sampleEdgeColor(fitted));
         }
-        if (bgFilled) {
-            removeSquircleOutline(out);
-        }
         Paint xfer = new Paint(Paint.ANTI_ALIAS_FLAG);
         xfer.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
         outCanvas.drawBitmap(maskBmp, 0, 0, xfer);

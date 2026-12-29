@@ -185,22 +185,6 @@ public final class MainHook extends XposedModule {
                 } catch (Throwable t) {
                     dlog(Log.ERROR, TAG, "getShortcutIconDrawable hook failed", t);
                 }
-                try {
-                    Method m6 = android.graphics.drawable.Icon.class
-                            .getMethod("loadDrawable",
-                                    android.content.Context.class);
-                    hookNotificationIcon(m6);
-                    try {
-                        Method m7 = android.graphics.drawable.Icon.class
-                                .getMethod("loadDrawableAsUser",
-                                        android.content.Context.class,
-                                        int.class);
-                        hookNotificationIcon(m7);
-                    } catch (Throwable ignored) {
-                    }
-                } catch (Throwable t) {
-                    dlog(Log.ERROR, TAG, "Icon.loadDrawable hook failed", t);
-                }
                 dlog(Log.INFO, TAG, "Settings/SystemUI hooks installed in "
                         + param.getPackageName());
             } catch (Throwable t) {
@@ -976,52 +960,6 @@ public final class MainHook extends XposedModule {
                 dlog(Log.ERROR, TAG, name + " failed, keeping original", t);
             }
             return chain.proceed(args);
-        });
-    }
-
-    /** Shape only large app-supplied notification icons; media and
-     *  status-bar glyphs are small and must stay untouched. */
-    private void hookNotificationIcon(Method method) {
-        method.setAccessible(true);
-        hook(method).intercept(chain -> {
-            Object result = chain.proceed();
-            if (!(result instanceof Drawable)
-                    || !prefBoolean(Settings.KEY_ENABLED, true)) {
-                return result;
-            }
-            Drawable in = (Drawable) result;
-            if (in.getIntrinsicWidth() < 96
-                    || in.getIntrinsicHeight() < 96) {
-                return in;
-            }
-            String pkg = null;
-            if (chain.getThisObject()
-                    instanceof android.graphics.drawable.Icon) {
-                try {
-                    pkg = ((android.graphics.drawable.Icon)
-                            chain.getThisObject()).getResPackage();
-                } catch (Throwable ignored) {
-                }
-            }
-            // Bitmap-type icons have no res package; size gate above
-            // already excludes media/status glyphs.
-            if ("android".equals(pkg)
-                    || "com.android.systemui".equals(pkg)) {
-                return in;
-            }
-            currentPackage.set(pkg);
-            try {
-                Bitmap customResult = customIconBitmap(pkg, outputSize(in));
-                if (customResult != null) {
-                    return new BitmapDrawable(
-                            android.content.res.Resources.getSystem(),
-                            customResult);
-                }
-                return transform(in, "HookNotificationIcon", 0, false);
-            } catch (Throwable t) {
-                dlog(Log.ERROR, TAG, "notification icon transform failed", t);
-                return in;
-            }
         });
     }
 

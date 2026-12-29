@@ -10,8 +10,8 @@ android {
         applicationId = "io.github.king8eggs.oneuiiconshape"
         minSdk = 35
         targetSdk = 35
-        versionCode = 96
-        versionName = "7.40"
+        versionCode = 97
+        versionName = "7.41"
     }
 
     compileOptions {

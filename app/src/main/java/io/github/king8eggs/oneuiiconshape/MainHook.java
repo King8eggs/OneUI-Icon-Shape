@@ -185,6 +185,13 @@ public final class MainHook extends XposedModule {
                 } catch (Throwable t) {
                     dlog(Log.ERROR, TAG, "getShortcutIconDrawable hook failed", t);
                 }
+                try {
+                    Method m8 = android.widget.ImageView.class
+                            .getMethod("setImageDrawable", Drawable.class);
+                    hookImageView(m8);
+                } catch (Throwable t) {
+                    dlog(Log.ERROR, TAG, "ImageView hook failed", t);
+                }
                 dlog(Log.INFO, TAG, "Settings/SystemUI hooks installed in "
                         + param.getPackageName());
             } catch (Throwable t) {
@@ -963,6 +970,37 @@ public final class MainHook extends XposedModule {
         });
     }
 
+    private final java.util.Set<Bitmap> transformedBitmaps =
+            java.util.Collections.synchronizedSet(
+                    java.util.Collections.newSetFromMap(
+                            new java.util.WeakHashMap<>()));
+
+    /** Notification header may add a squircle plate behind our shaped
+     *  icon; clear view background/clip for transformed bitmaps. */
+    private void hookImageView(Method method) {
+        method.setAccessible(true);
+        hook(method).intercept(chain -> {
+            Object result = chain.proceed();
+            try {
+                Object arg = chain.getArgs().isEmpty()
+                        ? null : chain.getArgs().get(0);
+                if (arg instanceof BitmapDrawable
+                        && transformedBitmaps.contains(
+                                ((BitmapDrawable) arg).getBitmap())
+                        && chain.getThisObject()
+                                instanceof android.widget.ImageView) {
+                    android.widget.ImageView view =
+                            (android.widget.ImageView) chain.getThisObject();
+                    view.setBackground(null);
+                    view.setClipToOutline(false);
+                    view.setOutlineProvider(null);
+                }
+            } catch (Throwable ignored) {
+            }
+            return result;
+        });
+    }
+
     private void hookTransform(Method method, String name) {
         method.setAccessible(true);
         AtomicInteger counter = new AtomicInteger();
@@ -995,7 +1033,22 @@ public final class MainHook extends XposedModule {
                             android.content.res.Resources.getSystem(),
                             customResult);
                 }
-                Drawable out = transform(in, name, n, verbose);
+                Drawable source = in;
+                // Samsung Embo icons have the squircle frame baked in;
+                // compose from the raw app icon instead when known.
+                if (currentPackage.get() != null
+                        && in.getClass().getName().contains("Embo")) {
+                    try {
+                        android.content.Context ctx = currentContext();
+                        if (ctx != null) {
+                            Drawable raw = ctx.getPackageManager()
+                                    .getApplicationIcon(currentPackage.get());
+                            if (raw != null) source = raw;
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+                Drawable out = transform(source, name, n, verbose);
                 if (verbose) {
                     dlog(Log.INFO, TAG, name + " #" + n
                             + " pkg=" + currentPackage.get()
@@ -1004,6 +1057,10 @@ public final class MainHook extends XposedModule {
                             + " intrinsic=" + in.getIntrinsicWidth() + "x" + in.getIntrinsicHeight()
                             + " bounds=" + in.getBounds()
                             + " -> out=" + out.getClass().getName());
+                }
+                if (out instanceof BitmapDrawable) {
+                    transformedBitmaps.add(
+                            ((BitmapDrawable) out).getBitmap());
                 }
                 return out;
             } catch (Throwable t) {

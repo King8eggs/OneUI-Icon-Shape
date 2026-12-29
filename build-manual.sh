@@ -32,6 +32,6 @@ if [ ! -f debug.keystore ]; then
     -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
 fi
 "$BT/apksigner" sign --ks debug.keystore --ks-pass pass:android \
-  --key-pass pass:android --out OneUI-Icon-Shape-7.41.apk "$OUT/aligned.apk"
-"$BT/apksigner" verify --verbose OneUI-Icon-Shape-7.41.apk
-echo "Built: OneUI-Icon-Shape-7.41.apk"
+  --key-pass pass:android --out OneUI-Icon-Shape-7.45.apk "$OUT/aligned.apk"
+"$BT/apksigner" verify --verbose OneUI-Icon-Shape-7.45.apk
+echo "Built: OneUI-Icon-Shape-7.45.apk"

@@ -241,35 +241,6 @@ public final class MainActivity extends Activity {
         statusView.setPadding(0, dp(6), 0, 0);
         root.addView(statusView);
 
-        LinearLayout themeRow = new LinearLayout(this);
-        themeRow.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams themeParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        themeParams.topMargin = dp(16);
-        themeRow.setLayoutParams(themeParams);
-        String[] themeNames = {"Default", "Material You"};
-        for (int i = 0; i < 2; i++) {
-            final boolean material = i == 1;
-            Button themeButton = new Button(this);
-            themeButton.setText(themeNames[i]);
-            boolean selected = materialYou == material;
-            styleButton(themeButton, selected);
-            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(
-                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-            bp.setMargins(dp(3), 0, dp(3), 0);
-            themeButton.setLayoutParams(bp);
-            themeButton.setOnClickListener(v -> {
-                if (materialYou != material) {
-                    localPrefs.edit().putBoolean("ui_material_you", material)
-                            .commit();
-                    recreate();
-                }
-            });
-            themeRow.addView(themeButton);
-        }
-        root.addView(themeRow);
-
         // Shape card: preview + chip grid
         LinearLayout shapeCard = card(root, "Icon shape");
         previewView = new ImageView(this);
@@ -431,6 +402,36 @@ public final class MainActivity extends Activity {
         help.setTextColor(colSub());
         help.setPadding(dp(4), dp(20), dp(4), 0);
         root.addView(help);
+
+        LinearLayout themeRow = new LinearLayout(this);
+        themeRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams themeParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        themeParams.topMargin = dp(16);
+        themeRow.setLayoutParams(themeParams);
+        String[] themeNames = {"Default", "Material You"};
+        for (int i = 0; i < 2; i++) {
+            final boolean material = i == 1;
+            Button themeButton = new Button(this);
+            themeButton.setText(themeNames[i]);
+            boolean selected = materialYou == material;
+            styleButton(themeButton, selected);
+            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            bp.setMargins(dp(3), 0, dp(3), 0);
+            themeButton.setLayoutParams(bp);
+            themeButton.setOnClickListener(v -> {
+                if (materialYou != material) {
+                    localPrefs.edit().putBoolean("ui_material_you", material)
+                            .commit();
+                    recreate();
+                }
+            });
+            themeRow.addView(themeButton);
+        }
+        root.addView(themeRow);
+
 
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(colBg());

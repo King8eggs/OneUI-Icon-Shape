@@ -1039,33 +1039,19 @@ public final class MainHook extends XposedModule {
                         in.getIntrinsicHeight()) < 48) {
                     return result;
                 }
-                Drawable out = transform(in, "HookBiometric", 0, false);
-                if (out instanceof BitmapDrawable) {
-                    Bitmap bmp = ((BitmapDrawable) out).getBitmap();
-                    Canvas c = new Canvas(bmp);
-                    Path outside = new Path();
-                    outside.setFillType(Path.FillType.EVEN_ODD);
-                    outside.addRect(0, 0, bmp.getWidth(), bmp.getHeight(),
-                            Path.Direction.CW);
-                    outside.addPath(scaledSquircle(bmp.getWidth(), 0.88f));
-                    Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                    paint.setColor(sampleEdgeColor(bmp));
-                    // Keep only inside selected shape afterwards.
-                    Bitmap maskBmp = Bitmap.createBitmap(bmp.getWidth(),
-                            bmp.getHeight(), Bitmap.Config.ARGB_8888);
-                    Canvas maskCanvas = new Canvas(maskBmp);
-                    Paint maskPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                    maskPaint.setColor(Color.BLACK);
-                    Path mask = scaledMaskPath(bmp.getWidth());
-                    if (mask != null) maskCanvas.drawPath(mask, maskPaint);
-                    c.drawPath(outside, paint);
-                    Paint xfer = new Paint(Paint.ANTI_ALIAS_FLAG);
-                    xfer.setXfermode(new PorterDuffXfermode(
-                            PorterDuff.Mode.DST_IN));
-                    c.drawBitmap(maskBmp, 0, 0, xfer);
-                    maskBmp.recycle();
+                Drawable source = in;
+                try {
+                    String pkg = ((android.graphics.drawable.Icon)
+                            chain.getThisObject()).getResPackage();
+                    android.content.Context ctx = currentContext();
+                    if (pkg != null && ctx != null) {
+                        Drawable raw = ctx.getPackageManager()
+                                .getApplicationIcon(pkg);
+                        if (raw != null) source = raw;
+                    }
+                } catch (Throwable ignored) {
                 }
-                return out;
+                return transform(source, "HookBiometric", 0, false);
             } catch (Throwable t) {
                 return result;
             }

@@ -923,16 +923,22 @@ public final class MainActivity extends Activity {
                 }
                 String push = "for f in Icon.db Icon.db-wal Icon.db-shm "
                         + "FolderIcon.db FolderIcon.db-wal FolderIcon.db-shm; do "
-                        + "rm -f " + dbSourceDir + "/$f.bak; "
-                        + "cp " + dbSourceDir + "/$f " + dbSourceDir + "/$f.bak 2>/dev/null; done; "
+                        + "if [ -f " + dbSourceDir + "/$f ]; then "
+                        + "cp " + dbSourceDir + "/$f " + dbSourceDir
+                        + "/$f.bak.tmp || exit 1; "
+                        + "mv " + dbSourceDir + "/$f.bak.tmp " + dbSourceDir
+                        + "/$f.bak || exit 1; fi; done; "
                         + "for f in Icon.db FolderIcon.db; do "
                         + "dst=" + dbSourceDir + "/$f; "
                         + "if [ -f " + work + "/$f ]; then "
                         + "owner=$(stat -c %u:%g $dst 2>/dev/null); "
-                        + "cp " + work + "/$f $dst; "
+                        + "cp " + work + "/$f $dst.tmp || exit 1; "
+                        + "mv $dst.tmp $dst || exit 1; "
                         + "rm -f $dst-wal $dst-shm; "
-                        + "[ -n \"$owner\" ] && chown $owner $dst; "
-                        + "chmod 660 $dst; restorecon $dst 2>/dev/null; fi; done; echo PUSHED";
+                        + "if [ -n \"$owner\" ]; then chown $owner $dst "
+                        + "|| exit 1; fi; "
+                        + "chmod 660 $dst || exit 1; "
+                        + "restorecon $dst 2>/dev/null; fi; done; echo PUSHED";
                 String out = runSu(push);
                 result = "DB 改寫完成，共處理 " + total + " 個圖示。" + out
                         + "\n" + lastDbDiag;
@@ -1078,7 +1084,11 @@ public final class MainActivity extends Activity {
             String line;
             while ((line = reader.readLine()) != null) out.append(line).append('\n');
         }
-        process.waitFor();
+        int exit = process.waitFor();
+        if (exit != 0) {
+            throw new IllegalStateException(
+                    "su exited " + exit + ": " + out.toString().trim());
+        }
         return out.toString().trim();
     }
 

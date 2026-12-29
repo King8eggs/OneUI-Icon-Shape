@@ -185,6 +185,16 @@ public final class MainHook extends XposedModule {
                 } catch (Throwable t) {
                     dlog(Log.ERROR, TAG, "getShortcutIconDrawable hook failed", t);
                 }
+                // Notification icons are supplied by apps as Icon and
+                // loaded by SystemUI, bypassing PackageManager paths.
+                try {
+                    Method m6 = android.graphics.drawable.Icon.class
+                            .getMethod("loadDrawable",
+                                    android.content.Context.class);
+                    hookTransform(m6, "HookNotificationIcon");
+                } catch (Throwable t) {
+                    dlog(Log.ERROR, TAG, "Icon.loadDrawable hook failed", t);
+                }
                 dlog(Log.INFO, TAG, "Settings/SystemUI hooks installed in "
                         + param.getPackageName());
             } catch (Throwable t) {
@@ -972,7 +982,16 @@ public final class MainHook extends XposedModule {
                 return result;
             }
             Drawable in = (Drawable) result;
-            currentPackage.set(packageNameFromArgs(chain.getArgs()));
+            String pkgFromArgs = packageNameFromArgs(chain.getArgs());
+            if (pkgFromArgs == null
+                    && chain.getThisObject() instanceof android.graphics.drawable.Icon) {
+                try {
+                    pkgFromArgs = ((android.graphics.drawable.Icon)
+                            chain.getThisObject()).getResPackage();
+                } catch (Throwable ignored) {
+                }
+            }
+            currentPackage.set(pkgFromArgs);
             if (!prefBoolean(Settings.KEY_ENABLED, true)) {
                 return in;
             }

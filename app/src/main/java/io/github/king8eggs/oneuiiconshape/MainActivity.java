@@ -71,7 +71,7 @@ public final class MainActivity extends Activity {
         loadIntoUi(localPrefs);
         updatePreview();
 
-        XposedServiceHelper.registerListener(new XposedServiceHelper.OnServiceListener() {
+        App.setUiListener(new XposedServiceHelper.OnServiceListener() {
             @Override
             public void onServiceBind(XposedService boundService) {
                 service = boundService;

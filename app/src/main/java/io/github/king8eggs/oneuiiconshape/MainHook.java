@@ -1196,8 +1196,11 @@ public final class MainHook extends XposedModule {
         // Inset/circular icons need edge extension or the mask never
         // touches them; full-frame squircle icons must not be filled
         // (fill creates a visible inner ring there).
-        boolean insetIcon = content != null
-                && content.width() < size * 0.94f;
+        boolean insetIcon = cornersTransparent(fitted)
+                && (fitted.getPixel((int) (size * 0.85f),
+                        (int) (size * 0.05f)) >>> 24) < 128
+                && (fitted.getPixel((int) (size * 0.05f),
+                        (int) (size * 0.85f)) >>> 24) < 128;
         if (allowFill && cornersTransparent(fitted)
                 && (prefBoolean(Settings.KEY_BGFILL, false) || insetIcon)) {
             // Samsung draws a squircle plate behind the icon at display

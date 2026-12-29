@@ -97,7 +97,9 @@ public final class MainHook extends XposedModule {
         boolean isLauncher = TARGET_PKG.equals(param.getPackageName());
         boolean isSettings = "com.android.settings".equals(param.getPackageName())
                 || "com.android.systemui".equals(param.getPackageName())
-                || "com.android.intentresolver".equals(param.getPackageName());
+                || "com.android.intentresolver".equals(param.getPackageName())
+                || "com.samsung.android.biometrics.app.setting"
+                        .equals(param.getPackageName());
         if ((!isLauncher && !isSettings) || !param.isFirstPackage()) {
             return;
         }

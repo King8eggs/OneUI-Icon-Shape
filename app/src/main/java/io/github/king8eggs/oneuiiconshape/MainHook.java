@@ -188,6 +188,14 @@ public final class MainHook extends XposedModule {
                     dlog(Log.ERROR, TAG, "getShortcutIconDrawable hook failed", t);
                 }
                 try {
+                    Method m9 = android.graphics.drawable.Icon.class
+                            .getMethod("loadDrawable",
+                                    android.content.Context.class);
+                    hookBiometricIcon(m9);
+                } catch (Throwable t) {
+                    dlog(Log.ERROR, TAG, "Icon.loadDrawable hook failed", t);
+                }
+                try {
                     Method m8 = android.widget.ImageView.class
                             .getMethod("setImageDrawable", Drawable.class);
                     hookImageView(m8);
@@ -1000,6 +1008,41 @@ public final class MainHook extends XposedModule {
             } catch (Throwable ignored) {
             }
             return result;
+        });
+    }
+
+    private void hookBiometricIcon(Method method) {
+        method.setAccessible(true);
+        hook(method).intercept(chain -> {
+            Object result = chain.proceed();
+            try {
+                if (!(result instanceof Drawable)
+                        || !prefBoolean(Settings.KEY_ENABLED, true)) {
+                    return result;
+                }
+                boolean biometric = false;
+                for (StackTraceElement e
+                        : Thread.currentThread().getStackTrace()) {
+                    if (e.getClassName().toLowerCase()
+                            .contains("biometric")) {
+                        biometric = true;
+                        break;
+                    }
+                }
+                if (!biometric) return result;
+                Drawable in = (Drawable) result;
+                dlog(Log.INFO, TAG, "biometric icon in="
+                        + in.getClass().getName() + " intrinsic="
+                        + in.getIntrinsicWidth() + "x"
+                        + in.getIntrinsicHeight());
+                if (Math.max(in.getIntrinsicWidth(),
+                        in.getIntrinsicHeight()) < 48) {
+                    return result;
+                }
+                return transform(in, "HookBiometric", 0, false);
+            } catch (Throwable t) {
+                return result;
+            }
         });
     }
 

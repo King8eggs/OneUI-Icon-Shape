@@ -1043,7 +1043,18 @@ public final class MainHook extends XposedModule {
                         if (ctx != null) {
                             Drawable raw = ctx.getPackageManager()
                                     .getApplicationIcon(currentPackage.get());
-                            if (raw != null) source = raw;
+                            // Preserve in-app alternate icons: only use
+                            // raw when it matches what Samsung shows.
+                            if (raw != null) {
+                                Bitmap shown = Bitmap.createBitmap(
+                                        144, 144, Bitmap.Config.ARGB_8888);
+                                Drawable shownCopy = in.mutate();
+                                shownCopy.setBounds(0, 0, 144, 144);
+                                shownCopy.draw(new Canvas(shown));
+                                if (!isCustomIcon(shown, raw)) {
+                                    source = raw;
+                                }
+                            }
                         }
                     } catch (Throwable ignored) {
                     }

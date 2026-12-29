@@ -1185,7 +1185,7 @@ public final class MainHook extends XposedModule {
         outer.setPath(scaledSquircle(size, 1.05f),
                 new android.graphics.Region(0, 0, size, size));
         android.graphics.Region inner = new android.graphics.Region();
-        inner.setPath(scaledSquircle(size, 0.86f),
+        inner.setPath(scaledSquircle(size, 0.90f),
                 new android.graphics.Region(0, 0, size, size));
         int[] pixels = new int[size * size];
         bmp.getPixels(pixels, 0, size, 0, 0, size, size);
@@ -1196,8 +1196,8 @@ public final class MainHook extends XposedModule {
                 if (!outer.contains(x, y) || inner.contains(x, y)) {
                     continue;
                 }
-                int sx = Math.round(center + (x - center) * 0.84f);
-                int sy = Math.round(center + (y - center) * 0.84f);
+                int sx = Math.round(center + (x - center) * 0.88f);
+                int sy = Math.round(center + (y - center) * 0.88f);
                 sx = Math.max(0, Math.min(size - 1, sx));
                 sy = Math.max(0, Math.min(size - 1, sy));
                 pixels[y * size + x] = src[sy * size + sx];

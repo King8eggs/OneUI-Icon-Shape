@@ -1213,12 +1213,8 @@ public final class MainHook extends XposedModule {
             bgFilled = true;
         }
         outCanvas.drawBitmap(fitted, 0, 0, null);
-        if (bgFilled) {
-            // Recolor only the original squircle border/shadow band to the
-            // plate color, without scaling the icon or painting a frame.
+        if (bgFilled && prefBoolean(Settings.KEY_BGFILL, false)) {
             recolorSquircleBand(out, sampleEdgeColor(fitted));
-        }
-        if (bgFilled) {
             removeSquircleOutline(out);
         }
         Paint xfer = new Paint(Paint.ANTI_ALIAS_FLAG);

@@ -1193,8 +1193,14 @@ public final class MainHook extends XposedModule {
         Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas outCanvas = new Canvas(out);
         boolean bgFilled = false;
-        if (allowFill && prefBoolean(Settings.KEY_BGFILL, false)
-                && cornersTransparent(fitted)) {
+        // Inset/circular icons need edge extension or the mask never
+        // touches them; full-frame squircle icons must not be filled
+        // (fill creates a visible inner ring there).
+        boolean insetIcon = cornersTransparent(fitted)
+                && (fitted.getPixel(size / 2, 2) >>> 24) < 128
+                && (fitted.getPixel(2, size / 2) >>> 24) < 128;
+        if (allowFill && cornersTransparent(fitted)
+                && (prefBoolean(Settings.KEY_BGFILL, false) || insetIcon)) {
             // Samsung draws a squircle plate behind the icon at display
             // time; without a fill it shows through the clipped corners
             // and restores the squircle. Fill with the icon's own edge

@@ -1051,32 +1051,7 @@ public final class MainHook extends XposedModule {
                     }
                 } catch (Throwable ignored) {
                 }
-                Drawable out = transform(source, "HookBiometric", 0, false);
-                if (out instanceof BitmapDrawable) {
-                    Bitmap bmp = ((BitmapDrawable) out).getBitmap();
-                    int size = bmp.getWidth();
-                    Canvas c = new Canvas(bmp);
-                    Path outside = new Path();
-                    outside.setFillType(Path.FillType.EVEN_ODD);
-                    outside.addRect(0, 0, size, size, Path.Direction.CW);
-                    outside.addPath(scaledSquircle(size, 0.80f));
-                    Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                    paint.setColor(sampleEdgeColor(bmp));
-                    Bitmap maskBmp = Bitmap.createBitmap(size, size,
-                            Bitmap.Config.ARGB_8888);
-                    Canvas maskCanvas = new Canvas(maskBmp);
-                    Paint maskPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                    maskPaint.setColor(Color.BLACK);
-                    Path mask = scaledMaskPath(size);
-                    if (mask != null) maskCanvas.drawPath(mask, maskPaint);
-                    c.drawPath(outside, paint);
-                    Paint xfer = new Paint(Paint.ANTI_ALIAS_FLAG);
-                    xfer.setXfermode(new PorterDuffXfermode(
-                            PorterDuff.Mode.DST_IN));
-                    c.drawBitmap(maskBmp, 0, 0, xfer);
-                    maskBmp.recycle();
-                }
-                return out;
+                return transform(source, "HookBiometric", 0, false);
             } catch (Throwable t) {
                 return result;
             }

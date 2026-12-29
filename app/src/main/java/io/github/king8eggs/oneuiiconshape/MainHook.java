@@ -1091,6 +1091,9 @@ public final class MainHook extends XposedModule {
             // plate color, without scaling the icon or painting a frame.
             recolorSquircleBand(out, sampleEdgeColor(fitted));
         }
+        if (bgFilled) {
+            removeSquircleOutline(out);
+        }
         Paint xfer = new Paint(Paint.ANTI_ALIAS_FLAG);
         xfer.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
         outCanvas.drawBitmap(maskBmp, 0, 0, xfer);
@@ -1186,7 +1189,15 @@ public final class MainHook extends XposedModule {
                 new android.graphics.Region(0, 0, size, size));
         int[] pixels = new int[size * size];
         bmp.getPixels(pixels, 0, size, 0, 0, size, size);
-        int[] src = pixels.clone();
+        // Blurred copy as fill source: gradient continues without
+        // duplicating sharp artwork details into the border band.
+        Bitmap small = Bitmap.createScaledBitmap(bmp,
+                Math.max(8, size / 12), Math.max(8, size / 12), true);
+        Bitmap blurred = Bitmap.createScaledBitmap(small, size, size, true);
+        small.recycle();
+        int[] src = new int[size * size];
+        blurred.getPixels(src, 0, size, 0, 0, size, size);
+        blurred.recycle();
         float center = size / 2f;
         for (int y = 0; y < size; y++) {
             for (int x = 0; x < size; x++) {

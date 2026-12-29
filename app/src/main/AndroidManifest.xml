@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="io.github.king8eggs.oneuiiconshape"
-    android:versionCode="90"
-    android:versionName="7.34">
+    android:versionCode="91"
+    android:versionName="7.35">
 
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
 

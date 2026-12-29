@@ -10,6 +10,11 @@ import android.graphics.Path;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.RectF;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
+import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -49,6 +54,8 @@ public final class MainActivity extends Activity {
     private Switch verboseSwitch;
     private Switch bgfillSwitch;
     private RadioGroup shapeGroup;
+    private final java.util.List<RadioButton> shapeButtons =
+            new java.util.ArrayList<>();
     private final SeekBar[] customSliders = new SeekBar[5];
     private final SeekBar[] adjustSliders = new SeekBar[4];
     private final TextView[] adjustLabels = new TextView[4];
@@ -96,52 +103,219 @@ public final class MainActivity extends Activity {
         updateStatus();
     }
 
+    // ---- Material You minimal styling (dynamic color, no extra deps) ----
+
+    private boolean night() {
+        return (getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    private int sysColor(int lightRes, int darkRes) {
+        return getColor(night() ? darkRes : lightRes);
+    }
+
+    private int colBg() {
+        return sysColor(android.R.color.system_neutral1_50,
+                android.R.color.system_neutral1_900);
+    }
+
+    private int colCard() {
+        return sysColor(android.R.color.system_neutral2_50,
+                android.R.color.system_neutral1_800);
+    }
+
+    private int colPrimary() {
+        return sysColor(android.R.color.system_accent1_600,
+                android.R.color.system_accent1_200);
+    }
+
+    private int colOnPrimary() {
+        return sysColor(android.R.color.system_accent1_0,
+                android.R.color.system_accent1_800);
+    }
+
+    private int colContainer() {
+        return sysColor(android.R.color.system_accent1_100,
+                android.R.color.system_accent1_700);
+    }
+
+    private int colOnContainer() {
+        return sysColor(android.R.color.system_accent1_900,
+                android.R.color.system_accent1_100);
+    }
+
+    private int colText() {
+        return sysColor(android.R.color.system_neutral1_900,
+                android.R.color.system_neutral1_50);
+    }
+
+    private int colSub() {
+        return sysColor(android.R.color.system_neutral2_700,
+                android.R.color.system_neutral2_200);
+    }
+
+    private GradientDrawable rounded(int color, int radiusDp) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(dp(radiusDp));
+        return d;
+    }
+
+    private LinearLayout card(LinearLayout parent, String title) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(rounded(colCard(), 24));
+        card.setPadding(dp(20), dp(16), dp(20), dp(16));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(16);
+        card.setLayoutParams(params);
+        if (title != null) {
+            TextView t = new TextView(this);
+            t.setText(title);
+            t.setTextSize(15);
+            t.setTypeface(Typeface.DEFAULT_BOLD);
+            t.setTextColor(colPrimary());
+            t.setPadding(0, 0, 0, dp(8));
+            card.addView(t);
+        }
+        parent.addView(card);
+        return card;
+    }
+
+    private void styleButton(Button b, boolean primary) {
+        b.setAllCaps(false);
+        b.setTextSize(15);
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setBackground(rounded(primary ? colPrimary() : colContainer(), 999));
+        b.setTextColor(primary ? colOnPrimary() : colOnContainer());
+        b.setPadding(dp(16), dp(12), dp(16), dp(12));
+        b.setStateListAnimator(null);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(8);
+        b.setLayoutParams(params);
+    }
+
+    private Button addButton(LinearLayout parent, String text,
+            boolean primary, View.OnClickListener listener) {
+        Button b = new Button(this);
+        b.setText(text);
+        styleButton(b, primary);
+        b.setOnClickListener(listener);
+        parent.addView(b);
+        return b;
+    }
+
     private View buildUi() {
-        int pad = dp(20);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(pad, pad, pad, pad);
+        root.setBackgroundColor(colBg());
+        root.setPadding(dp(20), dp(28), dp(20), dp(32));
 
         TextView title = new TextView(this);
         title.setText("OneUI Icon Shape");
-        title.setTextSize(24);
+        title.setTextSize(28);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextColor(colText());
         root.addView(title);
 
         statusView = new TextView(this);
-        statusView.setPadding(0, dp(8), 0, dp(16));
+        statusView.setTextSize(13);
+        statusView.setTextColor(colSub());
+        statusView.setPadding(0, dp(6), 0, 0);
         root.addView(statusView);
 
+        // Shape card: preview + chip grid
+        LinearLayout shapeCard = card(root, "Icon shape");
         previewView = new ImageView(this);
         LinearLayout.LayoutParams previewParams =
-                new LinearLayout.LayoutParams(dp(120), dp(120));
+                new LinearLayout.LayoutParams(dp(112), dp(112));
         previewParams.gravity = Gravity.CENTER_HORIZONTAL;
+        previewParams.topMargin = dp(4);
         previewParams.bottomMargin = dp(16);
         previewView.setLayoutParams(previewParams);
-        root.addView(previewView);
+        shapeCard.addView(previewView);
 
-        enabledSwitch = addSwitch(root, "Master switch (apply icon shape)");
-        autofitSwitch = addSwitch(root, "Auto-fit (scale content to edges)");
-        verboseSwitch = addSwitch(root, "Diagnostic log");
-        bgfillSwitch = addSwitch(root, "Background fill");
+        String[][] shapes = {
+                {"Diagonal", Settings.SHAPE_DIAGONAL},
+                {"Circle", Settings.SHAPE_CIRCLE},
+                {"Rounded", Settings.SHAPE_ROUNDED},
+                {"Square", Settings.SHAPE_SQUARE},
+                {"Squircle", Settings.SHAPE_SQUIRCLE},
+                {"Hexagon", Settings.SHAPE_HEXAGON},
+                {"Octagon", Settings.SHAPE_OCTAGON},
+                {"Diamond", Settings.SHAPE_DIAMOND},
+                {"Pentagon", Settings.SHAPE_PENTAGON},
+                {"Teardrop", Settings.SHAPE_TEARDROP},
+                {"Leaf", Settings.SHAPE_LEAF},
+                {"Arch", Settings.SHAPE_ARCH},
+                {"Shield", Settings.SHAPE_SHIELD},
+                {"Heart", Settings.SHAPE_HEART},
+                {"Star", Settings.SHAPE_STAR},
+        };
+        shapeGroup = new RadioGroup(this);
+        for (int row = 0; row < shapes.length; row += 3) {
+            LinearLayout rowLayout = new LinearLayout(this);
+            rowLayout.setOrientation(LinearLayout.HORIZONTAL);
+            for (int col = 0; col < 3 && row + col < shapes.length; col++) {
+                String[] shape = shapes[row + col];
+                RadioButton chip = new RadioButton(this);
+                chip.setText(shape[0]);
+                chip.setTag(shape[1]);
+                chip.setButtonDrawable(null);
+                chip.setGravity(Gravity.CENTER);
+                chip.setTextSize(14);
+                chip.setPadding(dp(4), dp(10), dp(4), dp(10));
+                StateListDrawable bg = new StateListDrawable();
+                bg.addState(new int[]{android.R.attr.state_checked},
+                        rounded(colContainer(), 999));
+                bg.addState(new int[]{}, rounded(colBg(), 999));
+                chip.setBackground(bg);
+                chip.setTextColor(new ColorStateList(
+                        new int[][]{{android.R.attr.state_checked}, {}},
+                        new int[]{colOnContainer(), colSub()}));
+                chip.setOnClickListener(v -> {
+                    for (RadioButton other : shapeButtons) {
+                        other.setChecked(other == chip);
+                    }
+                    loadAdjustForShape(selectedShape());
+                    persist();
+                    updatePreview();
+                });
+                LinearLayout.LayoutParams chipParams =
+                        new LinearLayout.LayoutParams(0,
+                                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+                chipParams.setMargins(dp(3), dp(3), dp(3), dp(3));
+                chip.setLayoutParams(chipParams);
+                shapeButtons.add(chip);
+                rowLayout.addView(chip);
+            }
+            shapeCard.addView(rowLayout);
+        }
 
-        TextView adjustTitle = new TextView(this);
-        adjustTitle.setText("Adjust any shape");
-        adjustTitle.setTextSize(16);
-        adjustTitle.setPadding(0, dp(16), 0, dp(4));
-        root.addView(adjustTitle);
+        // Adjust card
+        LinearLayout adjustCard = card(root, "Adjust");
         String[] adjNames = {"Scale %", "Rotation deg", "Corner smoothing",
                 "Diagonal cut overlay"};
         int[] adjDefaults = {100, 45, 0, 0};
         int[] adjMax = {120, 90, 30, 50};
         for (int i = 0; i < 4; i++) {
             TextView label = new TextView(this);
-            label.setPadding(0, dp(8), 0, 0);
+            label.setTextSize(14);
+            label.setTextColor(colText());
+            label.setPadding(0, dp(10), 0, 0);
             adjustLabels[i] = label;
-            root.addView(label);
+            adjustCard.addView(label);
             SeekBar bar = new SeekBar(this);
             bar.setMax(adjMax[i]);
             if (i == 0) bar.setMin(50);
             bar.setProgress(adjDefaults[i]);
+            bar.setProgressTintList(ColorStateList.valueOf(colPrimary()));
+            bar.setThumbTintList(ColorStateList.valueOf(colPrimary()));
             final int idx = i;
             bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
                 @Override public void onProgressChanged(SeekBar b, int v, boolean user) {
@@ -156,43 +330,11 @@ public final class MainActivity extends Activity {
                 @Override public void onStopTrackingTouch(SeekBar b) { }
             });
             adjustSliders[i] = bar;
-            root.addView(bar);
+            adjustCard.addView(bar);
             int shown0 = i == 1 ? 0 : adjDefaults[i];
             label.setText(adjNames[i] + ": " + shown0);
         }
-
-        TextView shapeLabel = new TextView(this);
-        shapeLabel.setText("Icon shape");
-        shapeLabel.setTextSize(16);
-        shapeLabel.setPadding(0, dp(16), 0, dp(4));
-        root.addView(shapeLabel);
-
-        shapeGroup = new RadioGroup(this);
-        addShapeOption(shapeGroup, "Diagonal cut (top-right / bottom-left)", Settings.SHAPE_DIAGONAL);
-        addShapeOption(shapeGroup, "Circle (diagnostic)", Settings.SHAPE_CIRCLE);
-        addShapeOption(shapeGroup, "Rounded square", Settings.SHAPE_ROUNDED);
-        addShapeOption(shapeGroup, "Square", Settings.SHAPE_SQUARE);
-        addShapeOption(shapeGroup, "Squircle", Settings.SHAPE_SQUIRCLE);
-        addShapeOption(shapeGroup, "Hexagon", Settings.SHAPE_HEXAGON);
-        addShapeOption(shapeGroup, "Octagon", Settings.SHAPE_OCTAGON);
-        addShapeOption(shapeGroup, "Diamond", Settings.SHAPE_DIAMOND);
-        addShapeOption(shapeGroup, "Pentagon", Settings.SHAPE_PENTAGON);
-        addShapeOption(shapeGroup, "Teardrop", Settings.SHAPE_TEARDROP);
-        addShapeOption(shapeGroup, "Leaf", Settings.SHAPE_LEAF);
-        addShapeOption(shapeGroup, "Arch", Settings.SHAPE_ARCH);
-        addShapeOption(shapeGroup, "Shield", Settings.SHAPE_SHIELD);
-        addShapeOption(shapeGroup, "Heart", Settings.SHAPE_HEART);
-        addShapeOption(shapeGroup, "Star", Settings.SHAPE_STAR);
-        shapeGroup.setOnCheckedChangeListener((group, checkedId) -> {
-            loadAdjustForShape(selectedShape());
-            persist();
-            updatePreview();
-        });
-        root.addView(shapeGroup);
-
-        Button resetButton = new Button(this);
-        resetButton.setText("Reset adjustments");
-        resetButton.setOnClickListener(v -> {
+        addButton(adjustCard, "Reset adjustments", false, v -> {
             adjustSliders[0].setProgress(100);
             adjustSliders[1].setProgress(45);
             adjustSliders[2].setProgress(0);
@@ -202,182 +344,111 @@ public final class MainActivity extends Activity {
             Toast.makeText(this, "Adjustments reset. Tap Save settings to apply.",
                     Toast.LENGTH_LONG).show();
         });
-        LinearLayout.LayoutParams resetParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        resetParams.topMargin = dp(12);
-        resetButton.setLayoutParams(resetParams);
-        root.addView(resetButton);
 
-        Button applyButton = new Button(this);
-        applyButton.setText("Save settings");
-        applyButton.setOnClickListener(v -> {
-            persist();
-            new Thread(() -> {
-                try {
-                    String dir = "/data_mirror/data_ce/null/0/"
-                            + "com.sec.android.app.launcher/databases";
-                    String cmd = "touch /data/local/tmp/oneui_icon_shape_custom_shape; "
-                            + "echo " + adjustParams()
-                            + " > /data/local/tmp/oneui_icon_shape_adjust; "
-                            + "chmod 644 /data/local/tmp/oneui_icon_shape_adjust; "
-                            + "echo " + selectedShape()
-                            + " > /data/local/tmp/oneui_icon_shape_shape; "
-                            + "chmod 644 /data/local/tmp/oneui_icon_shape_shape; "
-                            + (enabledSwitch.isChecked()
-                                    ? "rm -f /data/local/tmp/oneui_icon_shape_disabled; "
-                                    : "touch /data/local/tmp/oneui_icon_shape_disabled; ")
-                            + "am force-stop com.android.settings; "
-                            + "am force-stop com.sec.android.app.launcher; "
-                            + "rm -f " + dir + "/Icon.db " + dir + "/Icon.db-wal "
-                            + dir + "/Icon.db-shm " + dir + "/FolderIcon.db "
-                            + dir + "/FolderIcon.db-wal " + dir + "/FolderIcon.db-shm; "
-                            + "echo APPLIED";
-                    String out = runSu(cmd);
-                    runOnUiThread(() -> resultView.setText("Shape applied: "
-                            + selectedShape() + "\n" + out));
-                } catch (Throwable t) {
-                    runOnUiThread(() -> resultView.setText("Apply failed: " + t));
-                }
-            }).start();
-            Toast.makeText(this,
-                    "已儲存。請清除桌面圖示快取 DB 並重啟桌面後生效。",
-                    Toast.LENGTH_LONG).show();
-        });
-        LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        buttonParams.topMargin = dp(20);
-        applyButton.setLayoutParams(buttonParams);
-        root.addView(applyButton);
+        // Options card
+        LinearLayout optionsCard = card(root, "Options");
+        enabledSwitch = addSwitch(optionsCard, "Master switch");
+        autofitSwitch = addSwitch(optionsCard, "Auto-fit");
+        bgfillSwitch = addSwitch(optionsCard, "Background fill");
+        verboseSwitch = addSwitch(optionsCard, "Diagnostic log");
 
-        Button clearButton = new Button(this);
-        clearButton.setText("Clear icon DB + restart launcher & settings (root)");
-        clearButton.setOnClickListener(v -> clearIconDb());
-        LinearLayout.LayoutParams clearParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        clearParams.topMargin = dp(12);
-        clearButton.setLayoutParams(clearParams);
-        root.addView(clearButton);
+        addButton(root, "Save settings", true, v -> applySettings());
 
-        Button restartLauncherButton = new Button(this);
-        restartLauncherButton.setText("Force restart One UI Home (root)");
-        restartLauncherButton.setOnClickListener(v -> restartLauncher());
-        LinearLayout.LayoutParams restartLauncherParams =
-                new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT);
-        restartLauncherParams.topMargin = dp(8);
-        restartLauncherButton.setLayoutParams(restartLauncherParams);
-        root.addView(restartLauncherButton);
+        // Custom icons card
+        LinearLayout customCard = card(root, "Custom icons");
+        addButton(customCard, "Custom app icon", false,
+                v -> showAppPicker());
+        addButton(customCard, "Restore default icon", false,
+                v -> showRestorePicker());
 
-        Button rewriteButton = new Button(this);
-        rewriteButton.setText("Rewrite DB icons to diagonal (root)");
-        rewriteButton.setOnClickListener(v -> rewriteIconDb());
-        LinearLayout.LayoutParams rewriteParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        rewriteParams.topMargin = dp(8);
-        rewriteButton.setLayoutParams(rewriteParams);
-        root.addView(rewriteButton);
+        // Tools card
+        LinearLayout toolsCard = card(root, "Icon DB tools (root)");
+        addButton(toolsCard, "Clear icon DB + restart", false,
+                v -> clearIconDb());
+        addButton(toolsCard, "Force restart One UI Home", false,
+                v -> restartLauncher());
+        addButton(toolsCard, "Rewrite DB icons to diagonal", false,
+                v -> rewriteIconDb());
+        addButton(toolsCard, "Restore DB icons", false,
+                v -> restoreIconDb());
 
-        Button restoreButton = new Button(this);
-        restoreButton.setText("Restore DB icons (root)");
-        restoreButton.setOnClickListener(v -> restoreIconDb());
-        LinearLayout.LayoutParams restoreParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        restoreParams.topMargin = dp(8);
-        restoreButton.setLayoutParams(restoreParams);
-        root.addView(restoreButton);
-
+        // Log card
+        LinearLayout logCard = card(root, "Log");
         resultView = new TextView(this);
-        resultView.setPadding(0, dp(8), 0, 0);
-        root.addView(resultView);
-
-        Button copyResultButton = new Button(this);
-        copyResultButton.setText("Copy result");
-        copyResultButton.setOnClickListener(v -> {
-            android.content.ClipboardManager clipboard =
-                    (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-            clipboard.setPrimaryClip(android.content.ClipData.newPlainText(
-                    "OneUIIconShape result", resultView.getText()));
-            Toast.makeText(this, "結果已複製", Toast.LENGTH_SHORT).show();
-        });
-        LinearLayout.LayoutParams copyResultParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        copyResultParams.topMargin = dp(8);
-        copyResultButton.setLayoutParams(copyResultParams);
-        root.addView(copyResultButton);
-
-        Button logButton = new Button(this);
-        logButton.setText("View log");
-        logButton.setOnClickListener(v -> showLog());
-        LinearLayout.LayoutParams logParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        logParams.topMargin = dp(12);
-        logButton.setLayoutParams(logParams);
-        root.addView(logButton);
-
-        Button copyButton = new Button(this);
-        copyButton.setText("Copy log");
-        copyButton.setOnClickListener(v -> {
-            android.content.ClipboardManager clipboard =
-                    (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-            clipboard.setPrimaryClip(android.content.ClipData.newPlainText(
-                    "OneUIIconShape log", resultView.getText()));
-            Toast.makeText(this, "Log 已複製", Toast.LENGTH_SHORT).show();
-        });
-        LinearLayout.LayoutParams copyParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        copyParams.topMargin = dp(8);
-        copyButton.setLayoutParams(copyParams);
-        root.addView(copyButton);
-
-        Button customButton = new Button(this);
-        customButton.setText("Custom app icon");
-        LinearLayout.LayoutParams customParams2 = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        customParams2.topMargin = dp(16);
-        customButton.setLayoutParams(customParams2);
-        customButton.setOnClickListener(v -> showAppPicker());
-        root.addView(customButton);
-
-        Button restoreIconButton = new Button(this);
-        restoreIconButton.setText("Restore default icon");
-        LinearLayout.LayoutParams restoreIconParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        restoreIconParams.topMargin = dp(8);
-        restoreIconButton.setLayoutParams(restoreIconParams);
-        restoreIconButton.setOnClickListener(v -> showRestorePicker());
-        root.addView(restoreIconButton);
+        resultView.setTextSize(13);
+        resultView.setTextColor(colSub());
+        logCard.addView(resultView);
+        addButton(logCard, "View log", false, v -> showLog());
+        addButton(logCard, "Copy log", false, v -> copyResult("log"));
+        addButton(logCard, "Copy result", false, v -> copyResult("result"));
 
         TextView help = new TextView(this);
-        help.setText("套用方式（root shell）：\n"
-                + "rm -f /data_mirror/data_ce/null/0/com.sec.android.app.launcher/databases/Icon.db* "
-                + "/data_mirror/data_ce/null/0/com.sec.android.app.launcher/databases/FolderIcon.db*\n"
-                + "am force-stop com.sec.android.app.launcher\n\n"
-                + "設定經 libxposed remote preferences 傳給桌面進程中的 Hook，"
-                + "不依賴 cmd overlay，軟重啟／重開機不會失效。");
-        help.setPadding(0, dp(16), 0, 0);
+        help.setText("Settings are stored locally and synced to the hook "
+                + "via LSPosed. No overlay is used, so a soft reboot or "
+                + "reboot does not reset the shape.");
+        help.setTextSize(12);
+        help.setTextColor(colSub());
+        help.setPadding(dp(4), dp(20), dp(4), 0);
         root.addView(help);
 
         ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(colBg());
         scroll.addView(root);
         return scroll;
+    }
+
+    private void copyResult(String label) {
+        android.content.ClipboardManager clipboard =
+                (android.content.ClipboardManager)
+                        getSystemService(CLIPBOARD_SERVICE);
+        clipboard.setPrimaryClip(android.content.ClipData.newPlainText(
+                "OneUIIconShape " + label, resultView.getText()));
+        Toast.makeText(this, "Copied", Toast.LENGTH_SHORT).show();
+    }
+
+    private void applySettings() {
+        persist();
+        new Thread(() -> {
+            try {
+                String dir = "/data_mirror/data_ce/null/0/"
+                        + "com.sec.android.app.launcher/databases";
+                String cmd = "touch /data/local/tmp/oneui_icon_shape_custom_shape; "
+                        + "echo " + adjustParams()
+                        + " > /data/local/tmp/oneui_icon_shape_adjust; "
+                        + "chmod 644 /data/local/tmp/oneui_icon_shape_adjust; "
+                        + "echo " + selectedShape()
+                        + " > /data/local/tmp/oneui_icon_shape_shape; "
+                        + "chmod 644 /data/local/tmp/oneui_icon_shape_shape; "
+                        + (enabledSwitch.isChecked()
+                                ? "rm -f /data/local/tmp/oneui_icon_shape_disabled; "
+                                : "touch /data/local/tmp/oneui_icon_shape_disabled; ")
+                        + "am force-stop com.android.settings; "
+                        + "am force-stop com.sec.android.app.launcher; "
+                        + "rm -f " + dir + "/Icon.db " + dir + "/Icon.db-wal "
+                        + dir + "/Icon.db-shm " + dir + "/FolderIcon.db "
+                        + dir + "/FolderIcon.db-wal " + dir + "/FolderIcon.db-shm; "
+                        + "echo APPLIED";
+                String out = runSu(cmd);
+                runOnUiThread(() -> resultView.setText("Shape applied: "
+                        + selectedShape() + "\n" + out));
+            } catch (Throwable t) {
+                runOnUiThread(() -> resultView.setText("Apply failed: " + t));
+            }
+        }).start();
     }
 
     private Switch addSwitch(LinearLayout parent, String label) {
         Switch sw = new Switch(this);
         sw.setText(label);
-        sw.setTextSize(16);
-        sw.setPadding(0, dp(8), 0, dp(8));
+        sw.setTextSize(15);
+        sw.setTextColor(colText());
+        sw.setPadding(0, dp(10), 0, dp(10));
+        sw.setThumbTintList(new ColorStateList(
+                new int[][]{{android.R.attr.state_checked}, {}},
+                new int[]{colOnPrimary(), colSub()}));
+        sw.setTrackTintList(new ColorStateList(
+                new int[][]{{android.R.attr.state_checked}, {}},
+                new int[]{colPrimary(), colContainer()}));
         sw.setOnCheckedChangeListener((button, isChecked) -> persist());
         parent.addView(sw);
         return sw;
@@ -396,8 +467,7 @@ public final class MainActivity extends Activity {
         verboseSwitch.setChecked(prefs.getBoolean(Settings.KEY_VERBOSE, true));
         bgfillSwitch.setChecked(prefs.getBoolean(Settings.KEY_BGFILL, true));
         String shape = prefs.getString(Settings.KEY_SHAPE, Settings.SHAPE_DIAGONAL);
-        for (int i = 0; i < shapeGroup.getChildCount(); i++) {
-            RadioButton rb = (RadioButton) shapeGroup.getChildAt(i);
+        for (RadioButton rb : shapeButtons) {
             rb.setChecked(shape.equals(rb.getTag()));
         }
     }
@@ -669,8 +739,7 @@ public final class MainActivity extends Activity {
     }
 
     private String selectedShape() {
-        for (int i = 0; i < shapeGroup.getChildCount(); i++) {
-            RadioButton rb = (RadioButton) shapeGroup.getChildAt(i);
+        for (RadioButton rb : shapeButtons) {
             if (rb.isChecked()) {
                 return (String) rb.getTag();
             }
@@ -717,10 +786,10 @@ public final class MainActivity extends Activity {
         Bitmap src = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(src);
         Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
-        bg.setColor(Color.rgb(0x3D, 0x5A, 0xFE));
+        bg.setColor(colPrimary());
         canvas.drawRect(0, 0, size, size, bg);
         Paint fg = new Paint(Paint.ANTI_ALIAS_FLAG);
-        fg.setColor(Color.WHITE);
+        fg.setColor(colOnPrimary());
         fg.setTextSize(150);
         fg.setTextAlign(Paint.Align.CENTER);
         canvas.drawText("A", size / 2f, size / 2f + 55, fg);

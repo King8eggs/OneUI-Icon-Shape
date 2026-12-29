@@ -190,6 +190,14 @@ public final class MainHook extends XposedModule {
                             .getMethod("loadDrawable",
                                     android.content.Context.class);
                     hookNotificationIcon(m6);
+                    try {
+                        Method m7 = android.graphics.drawable.Icon.class
+                                .getMethod("loadDrawableAsUser",
+                                        android.content.Context.class,
+                                        int.class);
+                        hookNotificationIcon(m7);
+                    } catch (Throwable ignored) {
+                    }
                 } catch (Throwable t) {
                     dlog(Log.ERROR, TAG, "Icon.loadDrawable hook failed", t);
                 }
@@ -995,7 +1003,9 @@ public final class MainHook extends XposedModule {
                 } catch (Throwable ignored) {
                 }
             }
-            if (pkg == null || "android".equals(pkg)
+            // Bitmap-type icons have no res package; size gate above
+            // already excludes media/status glyphs.
+            if ("android".equals(pkg)
                     || "com.android.systemui".equals(pkg)) {
                 return in;
             }

@@ -497,6 +497,7 @@ public final class MainActivity extends Activity {
         sw.setTrackTintList(new ColorStateList(
                 new int[][]{{android.R.attr.state_checked}, {}},
                 new int[]{colPrimary(), colContainer()}));
+        sw.setChecked(true);
         sw.setOnCheckedChangeListener((button, isChecked) -> persist());
         parent.addView(sw);
         return sw;

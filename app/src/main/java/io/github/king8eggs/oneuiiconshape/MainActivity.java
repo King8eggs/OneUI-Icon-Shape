@@ -54,6 +54,7 @@ public final class MainActivity extends Activity {
     private Switch verboseSwitch;
     private Switch bgfillSwitch;
     private RadioGroup shapeGroup;
+    private boolean materialYou = true;
     private final java.util.List<RadioButton> shapeButtons =
             new java.util.ArrayList<>();
     private final SeekBar[] customSliders = new SeekBar[5];
@@ -65,6 +66,7 @@ public final class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         localPrefs = getSharedPreferences("local_settings", MODE_PRIVATE);
+        materialYou = localPrefs.getBoolean("ui_material_you", true);
         setContentView(buildUi());
         loadIntoUi(localPrefs);
         updatePreview();
@@ -116,16 +118,19 @@ public final class MainActivity extends Activity {
     }
 
     private int colBg() {
+        if (!materialYou) return night() ? Color.rgb(0x12,0x12,0x12) : Color.WHITE;
         return sysColor(android.R.color.system_neutral1_50,
                 android.R.color.system_neutral1_900);
     }
 
     private int colCard() {
+        if (!materialYou) return colBg();
         return sysColor(android.R.color.system_neutral2_50,
                 android.R.color.system_neutral1_800);
     }
 
     private int colPrimary() {
+        if (!materialYou) return Color.rgb(0x3D, 0x5A, 0xFE);
         return sysColor(android.R.color.system_accent1_600,
                 android.R.color.system_accent1_200);
     }
@@ -136,21 +141,27 @@ public final class MainActivity extends Activity {
     }
 
     private int colContainer() {
+        if (!materialYou) return night() ? Color.rgb(0x2A,0x2A,0x2A)
+                : Color.rgb(0xE8,0xE8,0xE8);
         return sysColor(android.R.color.system_accent1_100,
                 android.R.color.system_accent1_700);
     }
 
     private int colOnContainer() {
+        if (!materialYou) return colText();
         return sysColor(android.R.color.system_accent1_900,
                 android.R.color.system_accent1_100);
     }
 
     private int colText() {
+        if (!materialYou) return night() ? Color.WHITE : Color.BLACK;
         return sysColor(android.R.color.system_neutral1_900,
                 android.R.color.system_neutral1_50);
     }
 
     private int colSub() {
+        if (!materialYou) return night() ? Color.rgb(0xBB,0xBB,0xBB)
+                : Color.rgb(0x55,0x55,0x55);
         return sysColor(android.R.color.system_neutral2_700,
                 android.R.color.system_neutral2_200);
     }
@@ -165,7 +176,7 @@ public final class MainActivity extends Activity {
     private LinearLayout card(LinearLayout parent, String title) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(rounded(colCard(), 24));
+        card.setBackground(rounded(colCard(), materialYou ? 24 : 4));
         card.setPadding(dp(20), dp(16), dp(20), dp(16));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -189,7 +200,8 @@ public final class MainActivity extends Activity {
         b.setAllCaps(false);
         b.setTextSize(15);
         b.setTypeface(Typeface.DEFAULT_BOLD);
-        b.setBackground(rounded(primary ? colPrimary() : colContainer(), 999));
+        b.setBackground(rounded(primary ? colPrimary() : colContainer(),
+                materialYou ? 999 : 4));
         b.setTextColor(primary ? colOnPrimary() : colOnContainer());
         b.setPadding(dp(16), dp(12), dp(16), dp(12));
         b.setStateListAnimator(null);
@@ -228,6 +240,35 @@ public final class MainActivity extends Activity {
         statusView.setTextColor(colSub());
         statusView.setPadding(0, dp(6), 0, 0);
         root.addView(statusView);
+
+        LinearLayout themeRow = new LinearLayout(this);
+        themeRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams themeParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        themeParams.topMargin = dp(16);
+        themeRow.setLayoutParams(themeParams);
+        String[] themeNames = {"Default", "Material You"};
+        for (int i = 0; i < 2; i++) {
+            final boolean material = i == 1;
+            Button themeButton = new Button(this);
+            themeButton.setText(themeNames[i]);
+            boolean selected = materialYou == material;
+            styleButton(themeButton, selected);
+            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            bp.setMargins(dp(3), 0, dp(3), 0);
+            themeButton.setLayoutParams(bp);
+            themeButton.setOnClickListener(v -> {
+                if (materialYou != material) {
+                    localPrefs.edit().putBoolean("ui_material_you", material)
+                            .commit();
+                    recreate();
+                }
+            });
+            themeRow.addView(themeButton);
+        }
+        root.addView(themeRow);
 
         // Shape card: preview + chip grid
         LinearLayout shapeCard = card(root, "Icon shape");

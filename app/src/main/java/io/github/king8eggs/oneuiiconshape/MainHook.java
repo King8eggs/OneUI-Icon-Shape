@@ -1091,8 +1091,7 @@ public final class MainHook extends XposedModule {
             // plate color, without scaling the icon or painting a frame.
             recolorSquircleBand(out, sampleEdgeColor(fitted));
         }
-        if (allowFill && prefBoolean(Settings.KEY_BGFILL, true)
-                && cornersTransparent(fitted)) {
+        if (bgFilled) {
             removeSquircleOutline(out);
         }
         Paint xfer = new Paint(Paint.ANTI_ALIAS_FLAG);

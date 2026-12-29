@@ -22,6 +22,7 @@ work, partially work, or not work at all.
   diagonal-cut overlay, each shape remembering its own settings
 - Applies to the home screen, app drawer, dock, folders, Settings app
   list, notification shade, and share sheet icons
+- Settings UI with Default / Material You theme switch
 - Custom per-app icons (including system apps) with direct overlay —
   the image is used as-is unless you press **Save settings** to also
   apply the selected shape
@@ -192,6 +193,7 @@ KernelSU + LSPosed 2.2.3、libxposed API 101）。其他機型、One UI 版本�
   各自記住自己的設定
 - 套用範圍：主畫面、程式集、Dock、資料夾、設定 app 列表、通知欄、
   分享面板圖示
+- 設定介面可切換 Default／Material You 主題
 - 自訂個別 app 圖示（含 system app），直接覆蓋——圖片原樣使用，
   按 **Save settings** 後才會一併套用選定的形狀
 - 恢復預設圖示：逐 app 移除自訂圖、回復原圖，形狀照常套用

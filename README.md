@@ -23,6 +23,7 @@ work, partially work, or not work at all.
 - Applies to the home screen, app drawer, dock, folders, Settings app
   list, notification shade, and share sheet icons
 - Settings UI with Default / Material You theme switch
+- Inset/circular icons also get the shape applied
 - Notification and Settings icons compose from the raw app icon,
   avoiding Samsung's squircle inner frame there too
 - Defaults: only Master switch and Auto-fit on
@@ -200,6 +201,7 @@ KernelSU + LSPosed 2.2.3、libxposed API 101）。其他機型、One UI 版本�
 - 套用範圍：主畫面、程式集、Dock、資料夾、設定 app 列表、通知欄、
   分享面板圖示
 - 設定介面可切換 Default／Material You 主題
+- 內縮／圓形圖示也會套用形狀
 - 通知欄與設定列表圖示用原始 app 圖示合成，同樣避開 squircle 內框
 - 預設只開 Master switch 與 Auto-fit
 - 優先用 exact activity 圖示合成，避開三星預設 squircle 內框

@@ -1225,9 +1225,17 @@ public final class MainHook extends XposedModule {
                 outside.setFillType(Path.FillType.EVEN_ODD);
                 outside.addRect(0, 0, size, size, Path.Direction.CW);
                 outside.addPath(scaledSquircle(size, 0.88f));
-                Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                paint.setColor(sampleEdgeColor(fitted));
-                c.drawPath(outside, paint);
+                int edge = sampleEdgeColor(fitted);
+                // Only light icons get the solid paint; colored icons
+                // would show a contrast ring.
+                if (Color.red(edge) > 200 && Color.green(edge) > 200
+                        && Color.blue(edge) > 200) {
+                    Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                    paint.setColor(edge);
+                    c.drawPath(outside, paint);
+                } else {
+                    removeSquircleOutline(out);
+                }
             }
         }
         Paint xfer = new Paint(Paint.ANTI_ALIAS_FLAG);

@@ -1202,7 +1202,7 @@ public final class MainHook extends XposedModule {
                 && (fitted.getPixel((int) (size * 0.05f),
                         (int) (size * 0.85f)) >>> 24) < 128;
         if (allowFill && cornersTransparent(fitted)
-                && (prefBoolean(Settings.KEY_BGFILL, false) || insetIcon)) {
+                && prefBoolean(Settings.KEY_BGFILL, false)) {
             // Samsung draws a squircle plate behind the icon at display
             // time; without a fill it shows through the clipped corners
             // and restores the squircle. Fill with the icon's own edge
@@ -1212,31 +1212,20 @@ public final class MainHook extends XposedModule {
             extendEdges(fitted);
             bgFilled = true;
         }
-        outCanvas.drawBitmap(fitted, 0, 0, null);
+        if (insetIcon && !bgFilled) {
+            // Scale inset/circular artwork up so its boundary leaves
+            // the frame; filling only moves the visible ring.
+            int drawSize = Math.round(size * 1.30f);
+            int offset = (size - drawSize) / 2;
+            outCanvas.drawBitmap(fitted, null,
+                    new Rect(offset, offset, offset + drawSize,
+                            offset + drawSize), filter);
+        } else {
+            outCanvas.drawBitmap(fitted, 0, 0, null);
+        }
         if (bgFilled) {
-            if (prefBoolean(Settings.KEY_BGFILL, false)) {
-                recolorSquircleBand(out, sampleEdgeColor(fitted));
-                removeSquircleOutline(out);
-            } else {
-                // Inset icons: paint everything outside the inner
-                // squircle with the edge color, erasing the baked frame.
-                Canvas c = new Canvas(out);
-                Path outside = new Path();
-                outside.setFillType(Path.FillType.EVEN_ODD);
-                outside.addRect(0, 0, size, size, Path.Direction.CW);
-                outside.addPath(scaledSquircle(size, 0.88f));
-                int edge = sampleEdgeColor(fitted);
-                // Only light icons get the solid paint; colored icons
-                // would show a contrast ring.
-                if (Color.red(edge) > 200 && Color.green(edge) > 200
-                        && Color.blue(edge) > 200) {
-                    Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                    paint.setColor(edge);
-                    c.drawPath(outside, paint);
-                } else {
-                    removeSquircleOutline(out);
-                }
-            }
+            recolorSquircleBand(out, sampleEdgeColor(fitted));
+            removeSquircleOutline(out);
         }
         Paint xfer = new Paint(Paint.ANTI_ALIAS_FLAG);
         xfer.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));

@@ -1080,15 +1080,10 @@ public final class MainHook extends XposedModule {
             // time; without a fill it shows through the clipped corners
             // and restores the squircle. Fill with the icon's own edge
             // color so our diagonal plate covers theirs seamlessly.
-            if (isGradientEdge(fitted)) {
-                // Gradient artwork (e.g. Discord alternate icon): extend
-                // edge pixels outward instead of a solid plate color, so
-                // the gradient continues into the shape corners.
-                extendEdges(fitted);
-            } else {
-                outCanvas.drawColor(sampleEdgeColor(fitted));
-                bgFilled = true;
-            }
+            // Reconstruct a full square first: extend edge pixels into
+            // the transparent corners, then clip the selected shape.
+            extendEdges(fitted);
+            bgFilled = true;
         }
         outCanvas.drawBitmap(fitted, 0, 0, null);
         if (bgFilled) {
@@ -1188,10 +1183,10 @@ public final class MainHook extends XposedModule {
     private static void removeSquircleOutline(Bitmap bmp) {
         int size = bmp.getWidth();
         android.graphics.Region outer = new android.graphics.Region();
-        outer.setPath(scaledSquircle(size, 1.02f),
+        outer.setPath(scaledSquircle(size, 1.05f),
                 new android.graphics.Region(0, 0, size, size));
         android.graphics.Region inner = new android.graphics.Region();
-        inner.setPath(scaledSquircle(size, 0.96f),
+        inner.setPath(scaledSquircle(size, 0.92f),
                 new android.graphics.Region(0, 0, size, size));
         int[] pixels = new int[size * size];
         bmp.getPixels(pixels, 0, size, 0, 0, size, size);
@@ -1202,8 +1197,8 @@ public final class MainHook extends XposedModule {
                 if (!outer.contains(x, y) || inner.contains(x, y)) {
                     continue;
                 }
-                int sx = Math.round(center + (x - center) * 0.90f);
-                int sy = Math.round(center + (y - center) * 0.90f);
+                int sx = Math.round(center + (x - center) * 0.88f);
+                int sy = Math.round(center + (y - center) * 0.88f);
                 sx = Math.max(0, Math.min(size - 1, sx));
                 sy = Math.max(0, Math.min(size - 1, sy));
                 pixels[y * size + x] = src[sy * size + sx];

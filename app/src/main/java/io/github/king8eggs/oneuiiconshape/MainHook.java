@@ -326,6 +326,8 @@ public final class MainHook extends XposedModule {
             java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
     private final java.util.Map<Object, String> iconAndLabelPackage =
             java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    private final java.util.Map<Object, String> iconAndLabelComponent =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
     private static String packageFromComponent(String component) {
         if (component == null) return null;
@@ -343,13 +345,21 @@ public final class MainHook extends XposedModule {
         hook(method).intercept(chain -> {
             Object[] args = chain.getArgs().toArray();
             String pkg = null;
+            String component = null;
             try {
                 Object key = args[0];
                 Object value = key.getClass().getMethod("getPackageName")
                         .invoke(key);
                 if (value != null) pkg = value.toString();
+                Object cn = key.getClass().getMethod("getComponentName")
+                        .invoke(key);
+                if (cn instanceof android.content.ComponentName) {
+                    component = ((android.content.ComponentName) cn)
+                            .flattenToString();
+                }
             } catch (Throwable ignored) {
             }
+            final String exactComponent = component;
             // Cache misses suspend via withContext and deliver the
             // IconAndLabel through the Continuation, so wrap it to
             // record the exact package for that instance too.
@@ -379,6 +389,13 @@ public final class MainHook extends XposedModule {
                                                 iconAndLabelPackage.put(
                                                         delivered, exactPkg);
                                             }
+                                            if (exactComponent != null) {
+                                                synchronized (iconAndLabelComponent) {
+                                                    iconAndLabelComponent.put(
+                                                            delivered,
+                                                            exactComponent);
+                                                }
+                                            }
                                         }
                                     }
                                     try {
@@ -399,6 +416,11 @@ public final class MainHook extends XposedModule {
                     && result.getClass().getName().endsWith("IconAndLabel")) {
                 synchronized (iconAndLabelPackage) {
                     iconAndLabelPackage.put(result, pkg);
+                }
+                if (exactComponent != null) {
+                    synchronized (iconAndLabelComponent) {
+                        iconAndLabelComponent.put(result, exactComponent);
+                    }
                 }
             }
             return result;
@@ -550,7 +572,27 @@ public final class MainHook extends XposedModule {
                     }
                     return customResult;
                 }
-                Drawable icon = pm.getApplicationIcon(exactPkg);
+                Drawable icon = null;
+                String component;
+                synchronized (iconAndLabelComponent) {
+                    component = iconAndLabelComponent.get(iconAndLabel);
+                }
+                if (component != null) {
+                    try {
+                        android.content.ComponentName cn =
+                                android.content.ComponentName
+                                        .unflattenFromString(component);
+                        if (cn != null) icon = pm.getActivityIcon(cn);
+                    } catch (Throwable ignored) {
+                    }
+                }
+                if (icon != null && isCustomIcon(dbIcon, icon)) {
+                    dlog(Log.INFO, TAG, "activity icon differs pkg="
+                            + exactPkg + " type="
+                            + icon.getClass().getName());
+                    icon = null;
+                }
+                if (icon == null) icon = pm.getApplicationIcon(exactPkg);
                 if (icon == null || isCustomIcon(dbIcon, icon)) return null;
                 Drawable transformed = transform(icon, "Hook4-original", 0, false);
                 if (!(transformed instanceof BitmapDrawable)) return null;

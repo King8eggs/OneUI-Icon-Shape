@@ -9,6 +9,7 @@ BT="$SDK/build-tools/35.0.0"
 ANDROID_JAR="$SDK/platforms/android-35/android.jar"
 API_JAR="libs/classes.jar"   # extracted from libxposed api 101.0.0 AAR
 SERVICE_JAR="libs/service-aar/classes.jar"  # libxposed service 101.0.0, bundled
+INTERFACE_JAR="libs/interface-aar/classes.jar"  # libxposed interface 101.0.0 (AIDL), bundled
 export PATH="$JAVA_HOME/bin:$PATH"
 OUT="build/manual"
 rm -rf "$OUT" && mkdir -p "$OUT/classes" "$OUT/dex"
@@ -16,7 +17,7 @@ rm -rf "$OUT" && mkdir -p "$OUT/classes" "$OUT/dex"
   -d "$OUT/classes" \
   app/src/main/java/io/github/king8eggs/oneuiiconshape/*.java
 "$BT/d8" --lib "$ANDROID_JAR" --min-api 35 --output "$OUT/dex" \
-  $(find "$OUT/classes" -name '*.class') "$SERVICE_JAR"
+  $(find "$OUT/classes" -name '*.class') "$SERVICE_JAR" "$INTERFACE_JAR"
 "$BT/aapt2" compile --dir app/src/main/res -o "$OUT/res.zip"
 "$BT/aapt2" link -o "$OUT/base.apk" -I "$ANDROID_JAR" \
   --manifest app/src/main/AndroidManifest.xml "$OUT/res.zip" \
@@ -31,6 +32,6 @@ if [ ! -f debug.keystore ]; then
     -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
 fi
 "$BT/apksigner" sign --ks debug.keystore --ks-pass pass:android \
-  --key-pass pass:android --out OneUI-Icon-Shape-7.22.apk "$OUT/aligned.apk"
-"$BT/apksigner" verify --verbose OneUI-Icon-Shape-7.22.apk
-echo "Built: OneUI-Icon-Shape-7.22.apk"
+  --key-pass pass:android --out OneUI-Icon-Shape-7.23.apk "$OUT/aligned.apk"
+"$BT/apksigner" verify --verbose OneUI-Icon-Shape-7.23.apk
+echo "Built: OneUI-Icon-Shape-7.23.apk"

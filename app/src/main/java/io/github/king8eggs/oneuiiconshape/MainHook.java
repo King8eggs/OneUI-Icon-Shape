@@ -1213,8 +1213,10 @@ public final class MainHook extends XposedModule {
             bgFilled = true;
         }
         outCanvas.drawBitmap(fitted, 0, 0, null);
-        if (bgFilled && prefBoolean(Settings.KEY_BGFILL, false)) {
-            recolorSquircleBand(out, sampleEdgeColor(fitted));
+        if (bgFilled) {
+            if (prefBoolean(Settings.KEY_BGFILL, false)) {
+                recolorSquircleBand(out, sampleEdgeColor(fitted));
+            }
             removeSquircleOutline(out);
         }
         Paint xfer = new Paint(Paint.ANTI_ALIAS_FLAG);

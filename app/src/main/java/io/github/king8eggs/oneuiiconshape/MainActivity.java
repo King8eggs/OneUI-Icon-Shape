@@ -222,6 +222,12 @@ public final class MainActivity extends Activity {
         return b;
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (statusView != null) updateStatus();
+    }
+
     private View buildUi() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -814,11 +820,13 @@ public final class MainActivity extends Activity {
             } catch (Throwable t) {
                 scope = "讀取失敗";
             }
-            statusView.setText("LSPosed 已連線（API " + service.getApiVersion()
-                    + "，作用域：" + scope + "）");
+            statusView.setText("LSPosed connected (API "
+                    + service.getApiVersion() + ", scope: " + scope + ")");
         } else {
-            statusView.setText("LSPosed 尚未連線：請確認模組已在 LSPosed 啟用，"
-                    + "設定會先存在本機，連線後自動同步。");
+            statusView.setText("LSPosed service not connected yet. "
+                    + "Settings save locally and Save still applies. "
+                    + "If the module is enabled, force-stop this app or "
+                    + "soft reboot to reconnect.");
         }
     }
 

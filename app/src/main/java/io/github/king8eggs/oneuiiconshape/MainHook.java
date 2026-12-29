@@ -1216,8 +1216,19 @@ public final class MainHook extends XposedModule {
         if (bgFilled) {
             if (prefBoolean(Settings.KEY_BGFILL, false)) {
                 recolorSquircleBand(out, sampleEdgeColor(fitted));
+                removeSquircleOutline(out);
+            } else {
+                // Inset icons: paint everything outside the inner
+                // squircle with the edge color, erasing the baked frame.
+                Canvas c = new Canvas(out);
+                Path outside = new Path();
+                outside.setFillType(Path.FillType.EVEN_ODD);
+                outside.addRect(0, 0, size, size, Path.Direction.CW);
+                outside.addPath(scaledSquircle(size, 0.88f));
+                Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                paint.setColor(sampleEdgeColor(fitted));
+                c.drawPath(outside, paint);
             }
-            removeSquircleOutline(out);
         }
         Paint xfer = new Paint(Paint.ANTI_ALIAS_FLAG);
         xfer.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));

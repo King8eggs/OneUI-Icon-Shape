@@ -109,8 +109,8 @@ public final class MainHook extends XposedModule {
         }
         dlog(Log.INFO, TAG, "settings enabled=" + prefBoolean(Settings.KEY_ENABLED, true)
                 + " autofit=" + prefBoolean(Settings.KEY_AUTOFIT, true)
-                + " verbose=" + prefBoolean(Settings.KEY_VERBOSE, true)
-                + " bgfill=" + prefBoolean(Settings.KEY_BGFILL, true)
+                + " verbose=" + prefBoolean(Settings.KEY_VERBOSE, false)
+                + " bgfill=" + prefBoolean(Settings.KEY_BGFILL, false)
                 + " shape=" + prefShape());
         dlog(Log.INFO, TAG, "config_icon_mask = " + readMaskString());
 
@@ -462,7 +462,7 @@ public final class MainHook extends XposedModule {
             }
             String signature = prefShape()
                     + "|" + prefBoolean(Settings.KEY_AUTOFIT, true)
-                    + "|" + prefBoolean(Settings.KEY_BGFILL, true);
+                    + "|" + prefBoolean(Settings.KEY_BGFILL, false);
             synchronized (clippedCache) {
                 if (!signature.equals(clippedCacheSignature)) {
                     clippedCache.clear();
@@ -522,7 +522,7 @@ public final class MainHook extends XposedModule {
                         }
                     }
                     int n = counter.incrementAndGet();
-                    if (prefBoolean(Settings.KEY_VERBOSE, true) && n <= LOG_LIMIT) {
+                    if (prefBoolean(Settings.KEY_VERBOSE, false) && n <= LOG_LIMIT) {
                         dlog(Log.INFO, TAG, "Hook4 #" + n
                                 + " composed from original icon");
                     }
@@ -544,7 +544,7 @@ public final class MainHook extends XposedModule {
                     }
                 }
                 int n = counter.incrementAndGet();
-                if (prefBoolean(Settings.KEY_VERBOSE, true) && n <= LOG_LIMIT) {
+                if (prefBoolean(Settings.KEY_VERBOSE, false) && n <= LOG_LIMIT) {
                     dlog(Log.INFO, TAG, "Hook4 #" + n + " clipped DB icon "
                             + original.getWidth() + "x" + original.getHeight());
                 }
@@ -1024,7 +1024,7 @@ public final class MainHook extends XposedModule {
                 return in;
             }
             int n = counter.incrementAndGet();
-            boolean verbose = prefBoolean(Settings.KEY_VERBOSE, true) && n <= LOG_LIMIT;
+            boolean verbose = prefBoolean(Settings.KEY_VERBOSE, false) && n <= LOG_LIMIT;
             try {
                 Bitmap customResult = customIconBitmap(
                         currentPackage.get(), outputSize(in));
@@ -1182,7 +1182,7 @@ public final class MainHook extends XposedModule {
         Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas outCanvas = new Canvas(out);
         boolean bgFilled = false;
-        if (allowFill && prefBoolean(Settings.KEY_BGFILL, true)
+        if (allowFill && prefBoolean(Settings.KEY_BGFILL, false)
                 && cornersTransparent(fitted)) {
             // Samsung draws a squircle plate behind the icon at display
             // time; without a fill it shows through the clipped corners
@@ -1208,7 +1208,7 @@ public final class MainHook extends XposedModule {
         fitted.recycle();
         maskBmp.recycle();
 
-        if (prefBoolean(Settings.KEY_VERBOSE, true)
+        if (prefBoolean(Settings.KEY_VERBOSE, false)
                 && clipLogCounter.incrementAndGet() <= LOG_LIMIT) {
             dlog(Log.INFO, TAG, "clip pkg=" + currentPackage.get() + " size=" + size
                     + " alphaBounds=" + content

@@ -365,10 +365,10 @@ public final class MainActivity extends Activity {
 
         // Options card
         LinearLayout optionsCard = card(root, "Options");
-        enabledSwitch = addSwitch(optionsCard, "Master switch");
-        autofitSwitch = addSwitch(optionsCard, "Auto-fit");
-        bgfillSwitch = addSwitch(optionsCard, "Background fill");
-        verboseSwitch = addSwitch(optionsCard, "Diagnostic log");
+        enabledSwitch = addSwitch(optionsCard, "Master switch", true);
+        autofitSwitch = addSwitch(optionsCard, "Auto-fit", true);
+        bgfillSwitch = addSwitch(optionsCard, "Background fill", false);
+        verboseSwitch = addSwitch(optionsCard, "Diagnostic log", false);
 
         addButton(root, "Save settings", true, v -> applySettings());
 
@@ -485,7 +485,7 @@ public final class MainActivity extends Activity {
         }).start();
     }
 
-    private Switch addSwitch(LinearLayout parent, String label) {
+    private Switch addSwitch(LinearLayout parent, String label, boolean def) {
         Switch sw = new Switch(this);
         sw.setText(label);
         sw.setTextSize(15);
@@ -497,7 +497,7 @@ public final class MainActivity extends Activity {
         sw.setTrackTintList(new ColorStateList(
                 new int[][]{{android.R.attr.state_checked}, {}},
                 new int[]{colPrimary(), colContainer()}));
-        sw.setChecked(true);
+        sw.setChecked(def);
         sw.setOnCheckedChangeListener((button, isChecked) -> persist());
         parent.addView(sw);
         return sw;
@@ -513,8 +513,8 @@ public final class MainActivity extends Activity {
     private void loadIntoUi(SharedPreferences prefs) {
         enabledSwitch.setChecked(prefs.getBoolean(Settings.KEY_ENABLED, true));
         autofitSwitch.setChecked(prefs.getBoolean(Settings.KEY_AUTOFIT, true));
-        verboseSwitch.setChecked(prefs.getBoolean(Settings.KEY_VERBOSE, true));
-        bgfillSwitch.setChecked(prefs.getBoolean(Settings.KEY_BGFILL, true));
+        verboseSwitch.setChecked(prefs.getBoolean(Settings.KEY_VERBOSE, false));
+        bgfillSwitch.setChecked(prefs.getBoolean(Settings.KEY_BGFILL, false));
         String shape = prefs.getString(Settings.KEY_SHAPE, Settings.SHAPE_DIAGONAL);
         for (RadioButton rb : shapeButtons) {
             rb.setChecked(shape.equals(rb.getTag()));

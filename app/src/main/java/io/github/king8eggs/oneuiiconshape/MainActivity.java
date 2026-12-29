@@ -813,21 +813,9 @@ public final class MainActivity extends Activity {
     }
 
     private void updateStatus() {
-        if (service != null && remotePrefs != null) {
-            String scope;
-            try {
-                scope = String.valueOf(service.getScope());
-            } catch (Throwable t) {
-                scope = "讀取失敗";
-            }
-            statusView.setText("LSPosed connected (API "
-                    + service.getApiVersion() + ", scope: " + scope + ")");
-        } else {
-            statusView.setText("LSPosed service not connected yet. "
-                    + "Settings save locally and Save still applies. "
-                    + "If the module is enabled, force-stop this app or "
-                    + "soft reboot to reconnect.");
-        }
+        statusView.setText(service != null && remotePrefs != null
+                ? "LSPosed connected"
+                : "LSPosed not connected");
     }
 
     /** Sample icon clipped with the selected shape, same DST_IN approach. */

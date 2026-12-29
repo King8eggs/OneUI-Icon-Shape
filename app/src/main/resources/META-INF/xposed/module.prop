@@ -4,4 +4,4 @@ staticScope=false
 name=OneUI Icon Shape
 description=Custom icon shapes for One UI Home, Settings and SystemUI. 15 shapes with adjustable scale, rotation, corner smoothing and diagonal cut. Root required for applying changes.
 author=wangbadan
-version=7.23
+version=7.24

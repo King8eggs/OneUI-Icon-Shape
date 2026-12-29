@@ -1096,6 +1096,10 @@ public final class MainHook extends XposedModule {
             // plate color, without scaling the icon or painting a frame.
             recolorSquircleBand(out, sampleEdgeColor(fitted));
         }
+        if (allowFill && prefBoolean(Settings.KEY_BGFILL, true)
+                && cornersTransparent(fitted)) {
+            removeSquircleOutline(out);
+        }
         Paint xfer = new Paint(Paint.ANTI_ALIAS_FLAG);
         xfer.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
         outCanvas.drawBitmap(maskBmp, 0, 0, xfer);
@@ -1174,6 +1178,38 @@ public final class MainHook extends XposedModule {
         Path scaled = new Path();
         path.transform(matrix, scaled);
         return scaled;
+    }
+
+    /**
+     * Replace the squircle border band baked into the artwork with pixels
+     * sampled inward along the radius, so gradient/pattern continues
+     * outward and the inner squircle outline disappears.
+     */
+    private static void removeSquircleOutline(Bitmap bmp) {
+        int size = bmp.getWidth();
+        android.graphics.Region outer = new android.graphics.Region();
+        outer.setPath(scaledSquircle(size, 1.02f),
+                new android.graphics.Region(0, 0, size, size));
+        android.graphics.Region inner = new android.graphics.Region();
+        inner.setPath(scaledSquircle(size, 0.96f),
+                new android.graphics.Region(0, 0, size, size));
+        int[] pixels = new int[size * size];
+        bmp.getPixels(pixels, 0, size, 0, 0, size, size);
+        int[] src = pixels.clone();
+        float center = size / 2f;
+        for (int y = 0; y < size; y++) {
+            for (int x = 0; x < size; x++) {
+                if (!outer.contains(x, y) || inner.contains(x, y)) {
+                    continue;
+                }
+                int sx = Math.round(center + (x - center) * 0.90f);
+                int sy = Math.round(center + (y - center) * 0.90f);
+                sx = Math.max(0, Math.min(size - 1, sx));
+                sy = Math.max(0, Math.min(size - 1, sy));
+                pixels[y * size + x] = src[sy * size + sx];
+            }
+        }
+        bmp.setPixels(pixels, 0, size, 0, 0, size, size);
     }
 
     private static void recolorSquircleBand(Bitmap bmp, int plateColor) {

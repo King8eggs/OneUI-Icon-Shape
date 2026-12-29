@@ -1080,8 +1080,15 @@ public final class MainHook extends XposedModule {
             // time; without a fill it shows through the clipped corners
             // and restores the squircle. Fill with the icon's own edge
             // color so our diagonal plate covers theirs seamlessly.
-            outCanvas.drawColor(sampleEdgeColor(fitted));
-            bgFilled = true;
+            if (isGradientEdge(fitted)) {
+                // Gradient artwork (e.g. Discord alternate icon): extend
+                // edge pixels outward instead of a solid plate color, so
+                // the gradient continues into the shape corners.
+                extendEdges(fitted);
+            } else {
+                outCanvas.drawColor(sampleEdgeColor(fitted));
+                bgFilled = true;
+            }
         }
         outCanvas.drawBitmap(fitted, 0, 0, null);
         if (bgFilled) {

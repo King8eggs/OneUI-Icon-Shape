@@ -23,6 +23,9 @@ work, partially work, or not work at all.
 - Applies to the home screen, app drawer, dock, folders, Settings app
   list, notification shade, and share sheet icons
 - Settings UI with Default / Material You theme switch
+- Composes icons from the exact activity icon when available, avoiding
+  Samsung's baked-in squircle inner frame (in-app alternate icons are
+  preserved; falls back to the DB icon when they differ)
 - Custom per-app icons (including system apps) with direct overlay —
   the image is used as-is unless you press **Save settings** to also
   apply the selected shape
@@ -194,6 +197,8 @@ KernelSU + LSPosed 2.2.3、libxposed API 101）。其他機型、One UI 版本�
 - 套用範圍：主畫面、程式集、Dock、資料夾、設定 app 列表、通知欄、
   分享面板圖示
 - 設定介面可切換 Default／Material You 主題
+- 優先用 exact activity 圖示合成，避開三星預設 squircle 內框
+  （app 內自訂替代圖示會保留，差異大時退回 DB 圖示）
 - 自訂個別 app 圖示（含 system app），直接覆蓋——圖片原樣使用，
   按 **Save settings** 後才會一併套用選定的形狀
 - 恢復預設圖示：逐 app 移除自訂圖、回復原圖，形狀照常套用
